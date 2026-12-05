@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=DFU 引导助手
+Comment=USB 检测与 DFU 引导
+Exec=dfuassistant
+Icon=dfuassistant
+Terminal=false
+Categories=Utility;
