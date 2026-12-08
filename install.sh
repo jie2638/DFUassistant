@@ -25,7 +25,7 @@ cat > "$APPS/dfu-guide.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=DFU 引导助手
-Comment=适配多种 Apple 设备的 DFU 图文引导
+Comment=iPhone DFU 图文引导
 Exec="$DATA/dfu-guide"
 Terminal=false
 Categories=Utility;

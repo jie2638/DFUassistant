@@ -39,15 +39,32 @@ class UsbProbeTests(unittest.TestCase):
         platform.start()
         self.addCleanup(platform.stop)
 
-    def test_product_profiles_are_not_iphone_x_only(self):
-        self.assertEqual(guide._profile_for_product("iPhone10,6")["first"], 5)
-        self.assertEqual(guide._profile_for_product("iPhone9,3")["first"], 8)
-        self.assertEqual(guide._profile_for_product("iPhone6,1")["secondary"], "Home 键")
-        self.assertEqual(guide._profile_for_product("iPhone8,4")["secondary"], "Home 键")
-        self.assertEqual(guide._profile_for_product("iPad13,4")["primary"], "顶部键")
-        self.assertEqual(guide._profile_for_product("iPad7,5")["secondary"], "Home 键")
-        self.assertEqual(guide._profile_for_product("iPad-unknown")["secondary"], "Home 键")
-        self.assertEqual(guide._profile_for_product("iPod9,1")["secondary"], "Home 键")
+    def test_product_allowlist_covers_shared_key_sequence(self):
+        for product in ("iPhone10,1", "iPhone10,6", "iPhone12,8", "iPhone14,6", "iPhone17,5", "iPhone18,4"):
+            with self.subTest(product=product):
+                self.assertTrue(guide._supported_product(product))
+        for product in ("", "iPhone9,3", "iPhone10,9", "iPhone19,1", "iPad13,4", "iPod9,1"):
+            with self.subTest(product=product):
+                self.assertFalse(guide._supported_product(product))
+        self.assertEqual(guide.PRODUCT_BY_BOARD[(0x8015, 0x0E)], "iPhone10,6")
+
+    def test_new_recovery_target_must_match_ecid(self):
+        with (patch.object(guide, "_recovery_targets", return_value=[TARGET, OTHER]),
+              patch.object(guide, "_read_recovery_ecid", side_effect=lambda t: 123 if t == TARGET else 456)):
+            self.assertEqual(guide._find_recovery_target(123, set()), TARGET)
+            self.assertIsNone(guide._find_recovery_target(123, {TARGET}))
+
+    def test_linux_reports_lockdown_rejection(self):
+        udid = "a" * 40
+        with (patch.object(guide.shutil, "which", side_effect=lambda name: name),
+              patch.object(guide.subprocess, "run", side_effect=[
+                  SimpleNamespace(returncode=0, stdout=udid),
+                  SimpleNamespace(returncode=0, stdout="iPhone10,6"),
+                  SimpleNamespace(returncode=0, stdout="123"),
+                  SimpleNamespace(returncode=0, stdout="", stderr="Failed to enter recovery mode."),
+              ]) as run):
+            self.assertEqual(guide._send_linux_recovery(), ("rejected", "iPhone10,6", 123))
+            self.assertEqual(run.call_args.args[0], ["ideviceenterrecovery", udid])
 
     def test_ecid_is_read_only_from_original_recovery_enumeration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -153,6 +170,7 @@ class GuideFlowTests(unittest.TestCase):
         self.status = self.snapshot.start()
         self.addCleanup(self.snapshot.stop)
         self.tool = self.enter_patch(guide.shutil, "which", return_value=None)
+        self.serial = self.enter_patch(guide, "_read_recovery_serial", return_value="CPID:8015 BDID:0E")
         self.app._rescan()
         self.assertEqual(self.app.btn_primary["text"], "开始两步引导")
 
@@ -237,16 +255,14 @@ class GuideFlowTests(unittest.TestCase):
         self.assertIn("第 3.0 秒检测到 USB 断连", info)
         self.assertIn("约 8.0 秒检测到 DFU", info)
 
-    def test_recovery_product_type_is_resolved_before_first_phase(self):
+    def test_unsupported_recovery_product_is_rejected_before_countdown(self):
         self.enable_restart()
+        self.serial.return_value = ""
         self.query.return_value = {"product": "iPhone9,3"}
-        self.start()
-        self.assertEqual(self.app._device_profile["name"], "iPhone 7 系列")
-        self.assertEqual(self.app.count_lbl["text"], "8")
-        self.app.advance_to(7.9)
-        self.assertEqual(self.app.state, "hold_both")
-        self.app.advance_to(8.1)
-        self.assertEqual(self.app.state, "hold_volume_down")
+        self.app.btn_primary.invoke()
+        self.assertEqual(self.app.state, "intro")
+        self.assertIn(guide.SUPPORTED_TEXT, self.app.info.get("1.0", "end"))
+        self.launch.assert_not_called()
 
     def test_restart_skips_when_target_ecid_changed(self):
         self.enable_restart()
@@ -317,7 +333,8 @@ class GuideFlowTests(unittest.TestCase):
         self.assertNotIn("检测到 USB 断连", self.app.sub_lbl["text"])
         self.app.advance_to(5.1)
         self.assertEqual(self.app.state, "hold_volume_down")
-        self.assertIn("第一步计时结束", self.app.sub_lbl["text"])
+        self.assertIn("松开侧边键", self.app.phase_lbl["text"])
+        self.assertEqual(self.app.sub_lbl["text"], "")
 
     def test_dfu_wins_over_remove_during_first_hold(self):
         self.start()
@@ -369,7 +386,7 @@ class GuideFlowTests(unittest.TestCase):
         self.app.btn_primary.invoke()
         self.assertEqual(self.app.state, "intro")
         self.assertIsNone(self.app._guide_target)
-        self.assertIn("原来的恢复模式设备已变化", self.app.info.get("1.0", "end"))
+        self.assertIn("设备已变化", self.app.info.get("1.0", "end"))
 
     def test_start_refuses_multiple_recovery_devices(self):
         self.find.return_value = [TARGET, OTHER]

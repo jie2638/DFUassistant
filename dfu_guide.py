@@ -5,6 +5,7 @@
 状态检测 / 自动进入恢复模式 / 两步按键 / 结果诊断。
 """
 
+import json
 import math
 import os
 import queue
@@ -25,9 +26,9 @@ NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 APPLE_VID = "05ac"
 PID_DFU = "1227"
-PID_RECOVERY = "1281"
+RECOVERY_PIDS = {"1280", "1281", "1282", "1283"}
 NORMAL_PIDS = tuple(f"{pid:04x}" for pid in range(0x1290, 0x12b0))
-USB_MODES = {PID_DFU: "dfu", PID_RECOVERY: "recovery", **dict.fromkeys(NORMAL_PIDS, "normal")}
+USB_MODES = {PID_DFU: "dfu", **dict.fromkeys(RECOVERY_PIDS, "recovery"), **dict.fromkeys(NORMAL_PIDS, "normal")}
 USB_ROOT = Path("/sys/bus/usb/devices")
 USB_PORT = re.compile(r"\d+-\d+(?:\.\d+)*")
 # Linux netlink.h; Python does not always expose this protocol constant.
@@ -41,7 +42,7 @@ RECOVERY_RESTART_CUTOFF_MS = 4250
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
 AUTO_RECOVERY_POLL_SECONDS = 15
-AUTO_RECOVERY_TIMEOUT_SECONDS = 25
+AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 C = {
     "bg": "#0d1117",
@@ -61,109 +62,41 @@ C = {
 
 MODE_INFO = {
     "dfu": ("DFU", "05ac:1227", C["green"]),
-    "recovery": ("恢复模式", "05ac:1281", C["amber"]),
+    "recovery": ("恢复模式", "USB", C["amber"]),
     "normal": ("正常模式", "USB", C["accent"]),
     "none": ("未检测到", "—", C["muted"]),
     "unknown": ("USB 状态暂不可读", "—", C["muted"]),
     "other": ("其他 USB 模式", "—", C["muted"]),
 }
 
-DEVICE_PROFILES = {
-    "face_id": {
-        "name": "iPhone 8 及更新布局",
-        "identity": "Apple 设备 · 侧边键布局",
-        "first": 5,
-        "second": 10,
-        "primary": "侧边键",
-        "secondary": "音量减",
-        "release": "侧边键",
-        "highlight": ("side", "voldown"),
-    },
-    "ipad_top": {
-        "name": "无 Home 键 iPad",
-        "identity": "iPad · 顶部键布局",
-        "first": 5,
-        "second": 10,
-        "primary": "顶部键",
-        "secondary": "音量减",
-        "release": "顶部键",
-        "highlight": ("side", "voldown"),
-    },
-    "iphone7": {
-        "name": "iPhone 7 系列",
-        "identity": "iPhone 7 系列 · 侧边键布局",
-        "first": 8,
-        "second": 10,
-        "primary": "侧边键",
-        "secondary": "音量减",
-        "release": "侧边键",
-        "highlight": ("side", "voldown"),
-    },
-    "home": {
-        "name": "Home 键设备",
-        "identity": "Apple 设备 · Home 键布局",
-        "first": 8,
-        "second": 10,
-        "primary": "侧边/顶部键",
-        "secondary": "Home 键",
-        "release": "侧边/顶部键",
-        "highlight": ("side", "home"),
-    },
+# Board IDs in ProductType order, from libirecovery's device database.
+IPHONE_BOARDS = (
+    (10, 0x8015, {1: 0x02, 2: 0x04, 3: 0x06, 4: 0x0A, 5: 0x0C, 6: 0x0E}),
+    (11, 0x8020, {2: 0x0E, 4: 0x0A, 6: 0x1A, 8: 0x0C}),
+    (12, 0x8030, {1: 0x04, 3: 0x06, 5: 0x02, 8: 0x10}),
+    (13, 0x8101, {1: 0x0A, 2: 0x0C, 3: 0x0E, 4: 0x08}),
+    (14, 0x8110, {2: 0x0C, 3: 0x0E, 4: 0x08, 5: 0x0A, 6: 0x10, 7: 0x18, 8: 0x1A}),
+    (15, 0x8120, {2: 0x0C, 3: 0x0E, 4: 0x08, 5: 0x0A}),
+    (16, 0x8130, {1: 0x04, 2: 0x06}),
+    (17, 0x8140, {1: 0x0C, 2: 0x0E, 3: 0x08, 4: 0x0A, 5: 0x04}),
+    (18, 0x8150, {1: 0x0C, 2: 0x0E, 3: 0x08, 4: 0x0A}),
+)
+PRODUCT_BY_BOARD = {
+    (chip, board): f"iPhone{family},{variant}"
+    for family, chip, models in IPHONE_BOARDS
+    for variant, board in models.items()
 }
-
-
-# ProductType families whose DFU combination is side/top + volume-down.
-# Keep this table explicit: an unknown iPad must not silently receive the
-# iPhone/X-style instructions when it still has a physical Home button.
-NO_HOME_IPADS = (
-    "ipad8,1", "ipad8,2", "ipad8,3", "ipad8,4",  # 2018 iPad Pro 11/12.9
-    "ipad8,5", "ipad8,6", "ipad8,7", "ipad8,8",
-    "ipad8,9", "ipad8,10", "ipad8,11", "ipad8,12",  # 2020 iPad Pro
-    "ipad13,1", "ipad13,2",  # iPad Air 4
-    "ipad13,4", "ipad13,5", "ipad13,6", "ipad13,7",
-    "ipad13,8", "ipad13,9", "ipad13,10", "ipad13,11",  # iPad Pro M1
-    "ipad13,16", "ipad13,17",  # iPad Air 5
-    "ipad13,18", "ipad13,19",  # iPad 10
-    "ipad14,1", "ipad14,2",  # iPad mini 6
-    "ipad14,3", "ipad14,4", "ipad14,5", "ipad14,6",  # iPad Pro M2
-    "ipad15,3", "ipad15,4", "ipad15,5", "ipad15,6",  # newer Air/Pro families
-    "ipad16,3", "ipad16,4", "ipad16,5", "ipad16,6",  # iPad Pro M4
-    "ipad17,1", "ipad17,2", "ipad17,3", "ipad17,4",
+SUPPORTED_PRODUCTS = {product.casefold() for product in PRODUCT_BY_BOARD.values()}
+SUPPORTED_TEXT = "支持 iPhone 8／8 Plus、X 至 17 系列、Air 和 SE（第 2、3 代）。"
+STEPS = (
+    ("同时按住侧边键和音量减", f"按满 {HOLD_BOTH_SECONDS} 秒"),
+    ("松开侧边键，继续按住音量减", f"最多 {HOLD_VOL_DOWN_SECONDS} 秒"),
+    ("全部松开，继续检测 DFU", f"最多 {RESULT_TIMEOUT_SECONDS} 秒"),
 )
 
 
-def _profile_for_product(product_type="", cpid=""):
-    product = re.sub(r"\s+", "", (product_type or "")).lower()
-    value = f"{product} {(cpid or '').lower()}"
-    if re.fullmatch(r"iphone9,[1-4]", product):
-        return DEVICE_PROFILES["iphone7"]
-    if product.startswith("ipod"):
-        return DEVICE_PROFILES["home"]
-    if product.startswith("iphone"):
-        # iPhone 6s/SE (1st generation) and earlier retain the Home button.
-        # iPhone 8/SE 2/SE 3 use the side + volume-down DFU sequence.
-        if re.fullmatch(r"iphone[1-8],\d+", product):
-            return DEVICE_PROFILES["home"]
-        return DEVICE_PROFILES["face_id"]
-    if product.startswith("ipad"):
-        if product in NO_HOME_IPADS:
-            return DEVICE_PROFILES["ipad_top"]
-        # Home-button iPads are the safe default for an unknown iPad model.
-        return DEVICE_PROFILES["home"]
-    if "home" in value:
-        return DEVICE_PROFILES["home"]
-    # iPhone 8/X and later Face ID-style phones use side + volume-down.
-    return DEVICE_PROFILES["face_id"]
-
-
-def _steps_for_profile(profile):
-    return (
-        (f"同时按住 {profile['primary']} + {profile['secondary']}，等松键提示",
-         f"按满 {profile['first']} 秒"),
-        (f"只松 {profile['release']}，继续按住 {profile['secondary']}",
-         f"最多 {profile['second']} 秒"),
-        ("全部松开，继续检测 DFU", f"最多 {RESULT_TIMEOUT_SECONDS} 秒"),
-    )
+def _supported_product(product):
+    return product.casefold() in SUPPORTED_PRODUCTS
 
 
 class UsbReading(NamedTuple):
@@ -245,32 +178,29 @@ def _recovery_targets():
 
 def _windows_recovery_targets(devices):
     return [GuideTarget(d.port, d.instance, d.devnum) for d in devices
-            if d.pid == PID_RECOVERY and d.port]
-
-
-def _read_recovery_ecid(target):
-    if WINDOWS:
-        return None
-    reading = UsbReading("recovery", target.devnum)
-    if _probe_usb_port(target.port) != reading:
-        return None
-    try:
-        serial = (target.port / "serial").read_text(encoding="ascii")
-    except (OSError, UnicodeError):
-        return None
-    match = re.search(r"(?:^|\s)ECID:([0-9a-fA-F]{1,16})(?=\s|$)", serial)
-    if match and _probe_usb_port(target.port) == reading:
-        return int(match[1], 16) or None
-    return None
+            if d.pid in RECOVERY_PIDS and d.port]
 
 
 def _read_recovery_serial(target):
     if WINDOWS:
+        return target.devpath.rsplit("\\", 1)[-1] if target in _recovery_targets() else ""
+    reading = UsbReading("recovery", target.devnum)
+    if _probe_usb_port(target.port) != reading:
         return ""
     try:
-        return (target.port / "serial").read_text(encoding="ascii")
+        serial = (target.port / "serial").read_text(encoding="ascii")
     except (OSError, UnicodeError):
         return ""
+    return serial if _probe_usb_port(target.port) == reading else ""
+
+
+def _serial_number(serial, field):
+    match = re.search(rf"(?:^|[\s_&]){field}[:_]([0-9a-f]{{1,16}})(?=[\s_&]|$)", serial, re.I)
+    return int(match[1], 16) if match else None
+
+
+def _read_recovery_ecid(target):
+    return _serial_number(_read_recovery_serial(target), "ECID") or None
 
 
 def _query_recovery_info(exe, ecid):
@@ -289,18 +219,12 @@ def _query_recovery_info(exe, ecid):
     return info
 
 
-def _query_product_type(udid):
-    exe = shutil.which("ideviceinfo")
-    if not exe or not udid:
-        return ""
-    try:
-        out = subprocess.run(
-            [exe, "-u", udid, "-k", "ProductType"],
-            capture_output=True, text=True, errors="replace", timeout=5, creationflags=NO_CONSOLE,
-        ).stdout
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    return out.strip().splitlines()[0] if out.strip() else ""
+def _lockdown_value(exe, udid, key):
+    result = subprocess.run(
+        [exe, "-u", udid, "-k", key], capture_output=True,
+        text=True, errors="replace", timeout=5, creationflags=NO_CONSOLE,
+    )
+    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def _target_usb_event(data, target):
@@ -386,25 +310,83 @@ def _read_global_status():
         except OSError:
             return "unknown", False, ()
         pids = {d.pid for d in devices}
-        return _mode_from_pids(pids), PID_RECOVERY in pids, tuple(_windows_recovery_targets(devices))
+        return _mode_from_pids(pids), bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
     pids = _detected_pids()
-    has_recovery = PID_RECOVERY in pids
+    has_recovery = bool(RECOVERY_PIDS.intersection(pids))
     return _mode_from_pids(pids), has_recovery, tuple(_recovery_targets()) if has_recovery else ()
 
 
-def detect_udid():
-    exe = shutil.which("idevice_id")
-    if not exe:
-        return ""
+def _send_linux_recovery():
+    cli, info, enter = map(shutil.which, ("idevice_id", "ideviceinfo", "ideviceenterrecovery"))
+    if not all((cli, info, enter)):
+        return "runtime", "", None
+    result = subprocess.run([cli, "-l"], capture_output=True, text=True, errors="replace", timeout=5)
+    if result.returncode:
+        return "service", "", None
+    udids = {line.strip().lower() for line in result.stdout.splitlines()
+             if re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16})", line.strip())}
+    if len(udids) != 1:
+        return ("multiple" if udids else "device"), "", None
+    udid = udids.pop()
+    product = _lockdown_value(info, udid, "ProductType")
+    if not product:
+        return "trust", "", None
+    if not _supported_product(product):
+        return "unsupported", product, None
+    value = _lockdown_value(info, udid, "UniqueChipID")
+    if not re.fullmatch(r"[0-9]{1,20}", value) or not 0 < int(value) < 2**64:
+        return "model", product, None
+    result = subprocess.run([enter, udid], capture_output=True, text=True,
+                            errors="replace", timeout=AUTO_RECOVERY_TIMEOUT_SECONDS)
+    # Some older releases print an error but still exit zero.
+    rejected = result.returncode or any(
+        "Failed to enter recovery mode." in output for output in (result.stdout, result.stderr)
+    )
+    return ("rejected" if rejected else "sent"), product, int(value)
+
+
+def _windows_helper_command(*args):
+    python = Path(sys.executable)
+    if python.name.lower() == "pythonw.exe":
+        python = python.with_name("python.exe")
+    script = Path(__file__).resolve()
+    bootstrap = (
+        "import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); "
+        "runpy.run_path(sys.argv.pop(1),run_name='__main__')"
+    )
+    return [str(python), "-I", "-B", "-c", bootstrap, str(script.parent), str(script), *args]
+
+
+def _windows_helper(*args, timeout=AUTO_RECOVERY_TIMEOUT_SECONDS):
+    return subprocess.run(
+        _windows_helper_command(*args), capture_output=True, text=True,
+        timeout=timeout, creationflags=NO_CONSOLE,
+    )
+
+
+def _windows_recovery_details():
     try:
-        out = subprocess.run([exe, "-l"], capture_output=True, text=True, errors="replace", timeout=5, creationflags=NO_CONSOLE).stdout
-    except (OSError, subprocess.SubprocessError):
-        return ""
-    for line in out.splitlines():
-        line = line.strip()
-        if re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16})", line):
-            return line.lower()
-    return ""
+        result = _windows_helper("--identify-recovery", timeout=2.5)
+        if result.returncode == 0:
+            return json.loads(result.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        pass
+    return None
+
+
+def _find_recovery_target(ecid, previous):
+    targets = _recovery_targets()
+    for target in targets:
+        if target in previous:
+            continue
+        actual = _read_recovery_ecid(target)
+        if actual is None and WINDOWS and len(targets) == 1:
+            details = _windows_recovery_details()
+            if details and _recovery_targets() == [target]:
+                actual = details[0]
+        if actual == ecid:
+            return target
+    return None
 
 
 def rounded_rect(canvas, x0, y0, x1, y1, r, **kwargs):
@@ -430,19 +412,14 @@ class DFUGuideApp(tk.Tk):
         self.mode = "none"
         self._has_recovery = False
         self._recovery_ports = ()
-        self.udid = ""
         self.state = "intro"
         self._seq = 0
         self._guide_token = 0
         self._guide_target = None
         self._guide_socket = None
         self._guide_mode = "unknown"
-        self._profile_override = None
-        self._profile_target = None
-        self._device_profile = DEVICE_PROFILES["face_id"]
-        self._device_product_type = ""
-        self._device_cpid = ""
-        self._device_identity = self._device_profile["identity"]
+        self._verified_recovery = None
+        self._device_identity = "iPhone"
         self._hold_started_at = None
         self._volume_started_at = None
         self._recovery_left_at = None
@@ -614,13 +591,7 @@ class DFUGuideApp(tk.Tk):
 
         button(111, 140, 120, 186, "volup")
         button(111, 198, 120, 244, "voldown")
-        top = self._device_profile["primary"] == "顶部键"
-        if top:
-            button(228, 24, 262, 30, "side")
-        else:
-            button(280, 150, 289, 246, "side")
-        if "home" in self._device_profile["highlight"]:
-            button(187, 390, 213, 416, "home")
+        button(280, 150, 289, 246, "side")
 
         def label(x, y, text, key):
             item = c.create_text(x, y, text=text, fill=C["muted"], font=(self.family, 10),
@@ -629,29 +600,15 @@ class DFUGuideApp(tk.Tk):
 
         label(104, 163, "音量 +", "volup")
         label(104, 221, "音量 −", "voldown")
-        label(274 if top else 296, 20 if top else 191, self._device_profile["primary"], "side")
-        if "home" in self._device_profile["highlight"]:
-            label(220, 403, "Home", "home")
-
+        label(296, 191, "侧边键", "side")
         c.create_line(107, 163, 112, 163, fill="#46525f")
         c.create_line(107, 221, 112, 221, fill="#46525f")
-        if not top:
-            c.create_line(289, 191, 294, 191, fill="#46525f")
+        c.create_line(289, 191, 294, 191, fill="#46525f")
 
-    def _apply_device_profile(self, product_type="", cpid=""):
-        self._device_product_type = product_type or self._device_product_type
-        self._device_cpid = cpid or self._device_cpid
-        self._device_profile = self._profile_override or _profile_for_product(
-            self._device_product_type, self._device_cpid)
-        if self._device_product_type:
-            self._device_identity = f"{self._device_product_type} · {self._device_profile['name']}"
-        elif self._device_cpid:
-            self._device_identity = f"Apple 设备 · CPID {self._device_cpid} · {self._device_profile['name']}"
-        else:
-            self._device_identity = self._device_profile["identity"]
-        if hasattr(self, "phone"):
-            self._phone_buttons.clear()
-            self._phone_labels.clear()
+    def _show_product(self, product):
+        identity = product or "iPhone"
+        if self._device_identity != identity:
+            self._device_identity = identity
             self._draw_phone()
 
     def _refresh_status(self):
@@ -711,15 +668,14 @@ class DFUGuideApp(tk.Tk):
             token = event[1]
             if token != self._guide_token:
                 return
-            if kind == "helper_step":
-                self._restart_note = f"{self._restart_note} 辅助重启：{event[2]}。"
-                self._set_sub(f"{self._restart_note} 继续按住两键")
-            elif kind == "helper_ok":
+            if kind == "helper_ok":
                 self._restart_note = f"{self._restart_note} 已发送重启指令。"
-                self._set_sub(f"{self._restart_note} 继续按住两键")
+                if self.state == "hold_both" and self._recovery_left_at is None:
+                    self._set_sub(f"{self._restart_note} 继续按住两键")
             elif kind == "helper_fail":
-                self._restart_note = f"辅助重启失败：{event[2]}。"
-                self._set_sub(f"{self._restart_note} 继续按住两键")
+                self._restart_note += " 辅助重启未完成。"
+                if self.state == "hold_both" and self._recovery_left_at is None:
+                    self._set_sub(f"{self._restart_note} 继续按住两键")
 
     # ---------- 通用面板 ----------
 
@@ -808,6 +764,7 @@ class DFUGuideApp(tk.Tk):
     def show_intro(self, note=None, note_level="ok"):
         self._stop_guide_watch()
         self._seq += 1
+        self._auto_token += 1
         self._auto_busy = False
         self.state = "intro"
         self._set_buttons(None, None)
@@ -817,6 +774,9 @@ class DFUGuideApp(tk.Tk):
         self._set_sub("")
         self.set_highlight(())
         self._refresh_status()
+        if self._verified_recovery and self._verified_recovery[0] not in self._recovery_ports:
+            self._verified_recovery = None
+        self._show_product(self._verified_recovery[1] if self._verified_recovery else "")
 
         blocks = [(note, note_level)] if note else []
         primary = ("重新检测", self._rescan)
@@ -829,29 +789,18 @@ class DFUGuideApp(tk.Tk):
                 blocks.append(("无法确认 USB 端口。请重新连接。", "warn"))
             else:
                 target = self._recovery_ports[0]
-                if WINDOWS and (not self._profile_override or self._profile_target != target):
-                    blocks.append(("选择设备按键布局。", "p"))
-                    primary = ("选择布局", self._choose_profile)
-                else:
-                    for step, timing in _steps_for_profile(self._device_profile)[:2]:
-                        blocks.append((f"{step} · {timing}", "step"))
-                    primary = ("开始两步引导", lambda: self.start_two_step(target))
-                    secondary = ("按键布局", self._choose_profile)
-                if WINDOWS or not shutil.which("irecovery"):
-                    blocks.append(("手动引导 · 无辅助重启", "dim"))
-                else:
-                    blocks.append(("第一步会尝试辅助重启。", "dim"))
+                for step, timing in STEPS[:2]:
+                    blocks.append((f"{step} · {timing}", "step"))
+                blocks.append((SUPPORTED_TEXT, "dim"))
+                primary = ("开始两步引导", lambda: self.start_two_step(target))
         elif self.mode == "dfu":
             title, screen, color = "设备已在 DFU", "DFU", C["green"]
             primary = ("关闭", self._on_close)
         elif self.mode == "normal":
             title, screen, color = "设备在正常模式", "正常模式", C["accent"]
-            if shutil.which("ideviceenterrecovery"):
-                blocks.append(("先进入恢复模式。", "p"))
-                primary = ("进入恢复模式", self.start_auto_recovery)
-            else:
-                blocks.append(("请手动进入恢复模式。" if WINDOWS else
-                               "请手动进入恢复模式，或安装 libimobiledevice-utils。", "p"))
+            primary = ("进入恢复模式", self.start_auto_recovery)
+            blocks.append(("请解锁并信任此电脑。", "p"))
+            blocks.append((SUPPORTED_TEXT, "dim"))
         else:
             title, screen, color = "未检测到设备", "未连接", C["muted"]
             blocks.append(("请用 USB 数据线连接设备。", "p"))
@@ -862,30 +811,11 @@ class DFUGuideApp(tk.Tk):
         self._set_screen(screen, color)
         self._set_buttons(primary, secondary)
 
-    def _choose_profile(self):
-        target = self._recovery_ports[0] if len(self._recovery_ports) == 1 else None
-        dialog = tk.Toplevel(self)
-        dialog.title("按键布局")
-        dialog.transient(self)
-        dialog.resizable(False, False)
-        dialog.grab_set()
-
-        def pick(profile):
-            self._profile_override = profile
-            self._profile_target = target
-            self._apply_device_profile()
-            dialog.destroy()
-            self.show_intro()
-
-        if not WINDOWS:
-            tk.Button(dialog, text="自动识别", command=lambda: pick(None)).pack(fill="x", padx=16, pady=4)
-        for profile in DEVICE_PROFILES.values():
-            text = f"{profile['name']} · {profile['primary']} + {profile['secondary']}"
-            tk.Button(dialog, text=text, command=lambda p=profile: pick(p)).pack(fill="x", padx=16, pady=4)
-
     # ---------- 自动进恢复模式 ----------
 
     def start_auto_recovery(self):
+        if self.state != "intro" or self.mode != "normal":
+            return
         self._seq += 1
         self._auto_token += 1
         token = self._auto_token
@@ -899,39 +829,38 @@ class DFUGuideApp(tk.Tk):
         self._set_sub("")
         self._set_count("…", C["accent"], "")
         self._set_bar(0.2, C["accent"])
-        self._set_buttons(None, ("取消", self.show_intro))
+        self._set_buttons(None, None)
         threading.Thread(target=self._auto_recovery_worker, args=(token,), daemon=True).start()
         self.after(80, lambda: self._auto_anim(token))
 
     def _auto_recovery_worker(self, token):
-        exe = shutil.which("ideviceenterrecovery")
-        if not exe:
-            self._events.put(("auto_missing", token))
-            return
-        udid = detect_udid() or self.udid
-        if not udid:
-            self._events.put(("auto_no_udid", token))
-            return
-        self._events.put(("auto_udid", token, udid))
-        product_type = _query_product_type(udid)
-        if product_type:
-            self._events.put(("auto_product", token, product_type))
+        previous = set(_recovery_targets())
         try:
-            subprocess.run([exe, udid], capture_output=True,
-                           timeout=AUTO_RECOVERY_TIMEOUT_SECONDS, creationflags=NO_CONSOLE)
-        except (OSError, subprocess.SubprocessError):
-            pass
-        i = 0
-        deadline = time.time() + AUTO_RECOVERY_POLL_SECONDS
-        while time.time() < deadline and not self._closing:
-            time.sleep(1)
-            i += 1
-            mode = detect_mode()
-            self._events.put(("auto_poll", token, i, mode))
-            if mode == "recovery":
-                self._events.put(("auto_ok", token))
+            if WINDOWS:
+                result = _windows_helper("--enter-recovery")
+                if result.returncode != 0:
+                    raise ValueError("Windows recovery helper failed")
+                status, product, ecid = json.loads(result.stdout)
+            else:
+                status, product, ecid = _send_linux_recovery()
+        except subprocess.TimeoutExpired:
+            status, product, ecid = "timeout", "", None
+        except (OSError, ValueError, subprocess.SubprocessError):
+            status, product, ecid = "service", "", None
+        if status == "sent" and (not isinstance(ecid, int) or not 0 < ecid < 2**64):
+            status = "model"
+        if status != "sent":
+            self._events.put(("auto_result", token, status))
+            return
+        self._events.put(("auto_wait", token))
+        deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
+        while token == self._auto_token and not self._closing and time.monotonic() < deadline:
+            target = _find_recovery_target(ecid, previous)
+            if target:
+                self._events.put(("auto_ok", token, target, product, ecid))
                 return
-        self._events.put(("auto_fail", token, detect_mode()))
+            time.sleep(0.25)
+        self._events.put(("auto_result", token, "unconfirmed"))
 
     def _auto_anim(self, token):
         if token != self._auto_token or not self._auto_busy:
@@ -944,51 +873,40 @@ class DFUGuideApp(tk.Tk):
         token = event[1]
         if token != self._auto_token or not self._auto_busy:
             return
-        if kind == "auto_udid":
-            self.udid = event[2]
-            return
-        if kind == "auto_product":
-            self._apply_device_profile(product_type=event[2])
-            return
-        if kind == "auto_poll":
-            i, mode = event[2], event[3]
-            self._set_sub(f"等待进入恢复模式… {i}/{AUTO_RECOVERY_POLL_SECONDS}    当前：{MODE_INFO[mode][0]}")
-            return
-        if kind == "auto_missing":
-            self._auto_busy = False
-            self.show_intro(
-                note="缺少 ideviceenterrecovery。",
-                note_level="warn",
-            )
-            return
-        if kind == "auto_no_udid":
-            self._auto_busy = False
-            self.show_intro(
-                note="未读到设备。请解锁并确认信任此电脑。",
-                note_level="warn",
-            )
+        if kind == "auto_wait":
+            self._set_phase("等待设备进入恢复模式", C["accent"])
+            self._set_buttons(None, ("取消", self.show_intro))
             return
         if kind == "auto_ok":
-            self._auto_busy = False
-            self.mode = "recovery"
-            self._has_recovery = True
-            self._recovery_ports = tuple(_recovery_targets())
-            self.bell()
-            self.show_intro(note="已进入恢复模式。")
+            target, product, ecid = event[2:]
+            self._verified_recovery = target, product, ecid
+            self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
+            if target in self._recovery_ports:
+                self.bell()
+                self.show_intro(note="已进入恢复模式。")
+            else:
+                self.show_intro(note="设备已离开恢复模式。", note_level="warn")
             return
-        if kind == "auto_fail":
-            self._auto_busy = False
-            self.show_intro(
-                note="未进入恢复模式。请重试或手动进入。",
-                note_level="warn",
-            )
+        status = event[2].partition(":")[0]
+        notes = {
+            "runtime": "请安装 Apple 设备支持组件后重试。" if WINDOWS else "请安装 libimobiledevice-utils。",
+            "service": "无法连接设备服务。请重新连接 USB。",
+            "device": "无法确认 USB 设备。请重新连接。",
+            "multiple": "请只连接一台设备。",
+            "connect": "连接失败。请重新插拔 USB。",
+            "trust": "请解锁 iPhone 并信任此电脑。",
+            "model": "无法读取设备型号或标识。",
+            "unsupported": SUPPORTED_TEXT,
+            "rejected": "设备拒绝进入恢复模式。",
+            "timeout": "恢复模式请求超时。",
+            "unconfirmed": "未检测到这台设备进入恢复模式。",
+        }
+        self.show_intro(note=notes.get(status, notes["service"]), note_level="warn")
 
     # ---------- 两步引导 ----------
 
     def start_two_step(self, target):
         if self.state != "intro":
-            return
-        if WINDOWS and (not self._profile_override or self._profile_target != target):
             return
         self._guide_token += 1
         token = self._guide_token
@@ -1003,33 +921,37 @@ class DFUGuideApp(tk.Tk):
             self._check_guide_usb(token)
             if token != self._guide_token:  # DFU already appeared at the displayed port.
                 return
-            note = "原来的恢复模式设备已变化，或 USB 端口暂不可读。请确认连接后重试。"
+            note = "设备已变化，请重试。"
         else:
             self._restart_note = ""
             exe = None if WINDOWS else shutil.which("irecovery")
-            ecid = _read_recovery_ecid(target) if exe else None
-            if not exe:
-                self._restart_note = "手动引导，未辅助重启。"
-            elif not ecid:
-                self._restart_note = "读不到当前设备的 ECID，本次未辅助重启。"
+            ecid = _read_recovery_ecid(target)
             serial = _read_recovery_serial(target)
-            cpid = ""
-            match = re.search(r"(?:^|\s)CPID:([0-9a-fA-F]+)", serial)
-            if match:
-                cpid = match.group(1)
-            self._apply_device_profile(cpid=cpid)
-            # Resolve ProductType before starting the first countdown.  The
-            # first phase duration and the button labels depend on the device
-            # family; changing the profile 2.5 seconds later would be too late
-            # for iPhone 7 and Home-button iPad/iPod models.
-            if exe and ecid:
+            product = PRODUCT_BY_BOARD.get((_serial_number(serial, "CPID"), _serial_number(serial, "BDID")))
+            if self._verified_recovery and target == self._verified_recovery[0]:
+                _, product, ecid = self._verified_recovery
+            elif not WINDOWS and exe and ecid and not product:
                 info = _query_recovery_info(exe, ecid)
-                product_type = info.get("producttype") or info.get("product") or ""
-                self._apply_device_profile(product_type=product_type, cpid=cpid)
+                product = info.get("producttype") or info.get("product")
+            if WINDOWS and not product:
+                details = _windows_recovery_details()
+                if details and (ecid is None or ecid == details[0]):
+                    ecid, chip, board = details
+                    product = PRODUCT_BY_BOARD.get((chip, board))
+            if not _supported_product(product or ""):
+                self.show_intro(note="无法确认兼容机型。" if not product else SUPPORTED_TEXT, note_level="warn")
+                return
+            if _probe_usb_port(target.port) != UsbReading("recovery", target.devnum):
+                self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
+                self.show_intro(note="设备已变化，请重试。", note_level="warn")
+                return
+            self._show_product(product)
             self._two_phase(0)
             self._refresh_status()
-            if exe and ecid:
+            if ecid and (WINDOWS or exe):
                 self.after(RECOVERY_RESTART_MS, self._attempt_recovery_restart, token, exe, ecid)
+            else:
+                self._restart_note = "本次未使用辅助重启。"
             self._guide_poll(token)
             return
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
@@ -1070,7 +992,8 @@ class DFUGuideApp(tk.Tk):
         self._check_guide_usb(token)
         if token != self._guide_token or self._recovery_left_at is not None:
             return
-        if _read_recovery_ecid(self._guide_target) != ecid:
+        actual = _read_recovery_ecid(self._guide_target)
+        if actual != ecid and (not WINDOWS or actual is not None):
             self._restart_note = "原恢复模式设备已变化，跳过辅助重启。"
             self._set_sub(self._restart_note)
             return
@@ -1090,13 +1013,15 @@ class DFUGuideApp(tk.Tk):
     def _run_recovery_command(self, exe, ecid, command):
         proc = None
         try:
+            args = (_windows_helper_command("--restart-recovery", str(ecid)) if WINDOWS
+                    else [exe, "-i", hex(ecid), "-c", command])
             proc = subprocess.Popen(
-                [exe, "-i", hex(ecid), "-c", command],
+                args,
                 stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE, text=True, errors="replace", creationflags=NO_CONSOLE,
             )
             self._restart_proc = proc
-            proc.communicate(timeout=RECOVERY_COMMAND_TIMEOUT)
+            proc.communicate(timeout=1.5 if WINDOWS else RECOVERY_COMMAND_TIMEOUT)
             return proc.returncode == 0
         except (OSError, subprocess.SubprocessError):
             if proc is not None:
@@ -1111,27 +1036,34 @@ class DFUGuideApp(tk.Tk):
                 self._restart_proc = None
 
     def _recovery_helper_worker(self, token, exe, ecid):
+        if WINDOWS:
+            if token != self._guide_token or self._recovery_left_at is not None:
+                return
+            result = self._run_recovery_command(None, ecid, "reboot")
+            self._events.put(("helper_ok", token) if result else ("helper_fail", token, "reboot"))
+            return
         for command in ("setenv auto-boot true", "saveenv", "reboot"):
             if token != self._guide_token or self._recovery_left_at is not None:
                 return
             if not self._run_recovery_command(exe, ecid, command):
                 self._events.put(("helper_fail", token, command))
                 return
-            if command != "reboot":
-                self._events.put(("helper_step", token, command))
         self._events.put(("helper_ok", token))
 
     def _expire_recovery_restart(self, token):
-        if token == self._guide_token and self._stop_recovery_restart():
-            if self._recovery_left_at is None:
-                self._restart_note += " 重启命令等待超时。"
-                self._set_sub(f"{self._restart_note} 继续按住两键")
+        if (token == self._guide_token and self._stop_recovery_restart()
+                and self.state == "hold_both" and self._recovery_left_at is None):
+            self._restart_note += " 辅助重启超时。"
+            self._set_sub(f"{self._restart_note} 继续按住两键")
 
     def _stop_recovery_restart(self):
         proc, self._restart_proc = self._restart_proc, None
         if proc is None or proc.poll() is not None:
             return False
-        proc.kill()
+        try:
+            proc.kill()
+        except OSError:
+            return False
         # Reap the child without blocking Tk's countdown.
         threading.Thread(target=proc.wait, daemon=True).start()
         return True
@@ -1178,17 +1110,17 @@ class DFUGuideApp(tk.Tk):
             self._set_sub(f"约 {self._recovery_left_at:.1f} 秒检测到 USB 断连 · 继续按住两键")
 
     def _two_phase(self, index):
-        steps = _steps_for_profile(self._device_profile)
+        steps = STEPS
         if index == 0:
             self._run_phase(
                 title="两步引导",
                 steps=steps,
                 index=0,
-                seconds=self._device_profile["first"],
-                action=f"同时按住 {self._device_profile['primary']} + {self._device_profile['secondary']}",
+                seconds=HOLD_BOTH_SECONDS,
+                action="同时按住侧边键和音量减",
                 sub="即使设备提前黑屏，也继续按住两键，等松键提示",
                 color=C["yellow"],
-                highlight=self._device_profile["highlight"],
+                highlight=("side", "voldown"),
                 screen="按住两键",
                 on_done=lambda: self._two_phase(1),
             )
@@ -1199,19 +1131,19 @@ class DFUGuideApp(tk.Tk):
                 title="两步引导",
                 steps=steps,
                 index=1,
-                seconds=self._device_profile["second"],
-                action=f"松开 {self._device_profile['release']}！继续按住 {self._device_profile['secondary']}",
-                sub=f"第一步计时结束 · 只松 {self._device_profile['release']}，不要松 {self._device_profile['secondary']}",
+                seconds=HOLD_VOL_DOWN_SECONDS,
+                action="松开侧边键，继续按住音量减",
+                sub="",
                 color=C["green"],
-                highlight=(self._device_profile["highlight"][1],),
-                screen=f"保持{self._device_profile['secondary']}",
+                highlight=("voldown",),
+                screen="按住音量减",
                 banner=True,
                 on_done=self._two_release,
             )
 
     def _two_release(self):
         self.bell()
-        self._result_phase("两步引导", _steps_for_profile(self._device_profile), 2)
+        self._result_phase("两步引导", STEPS, 2)
 
     # ---------- 计时与结果 ----------
 
@@ -1351,6 +1283,7 @@ class DFUGuideApp(tk.Tk):
 
     def _on_close(self):
         self._closing = True
+        self._auto_token += 1
         self._stop_guide_watch()
         self._seq += 1
         self._auto_busy = False
@@ -1358,6 +1291,19 @@ class DFUGuideApp(tk.Tk):
 
 
 def main():
+    if WINDOWS:
+        args = sys.argv[1:]
+        if args == ["--enter-recovery"]:
+            from win_recovery import enter_recovery
+            print(json.dumps(enter_recovery(_supported_product)))
+            return 0
+        if args == ["--identify-recovery"]:
+            from win_recovery import recovery_device
+            print(json.dumps(recovery_device()))
+            return 0
+        if len(args) == 2 and args[0] == "--restart-recovery" and args[1].isascii() and args[1].isdecimal():
+            from win_recovery import recovery_device
+            return 0 if recovery_device(int(args[1])) is True else 1
     if sys.argv[1:] == ["--check"]:
         print(detect_mode())
         return 0
