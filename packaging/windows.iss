@@ -37,6 +37,7 @@ Source: "dfuassistant.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"
+Name: "{autodesktop}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"
 
 [Run]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; Description: "Start DFUassistant"; Flags: nowait postinstall skipifsilent

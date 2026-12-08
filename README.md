@@ -7,7 +7,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 | 平台 | 安装 |
 | --- | --- |
 | Debian / Ubuntu | `sudo apt install ./dfuassistant_1.1.0-1_all.deb` |
-| Windows 10 / 11 x64 | 运行 `DFUassistant-1.1.0-win-x64-setup.exe`。需要本机安装 Apple Mobile Device Support x64。 |
+| Windows 10 / 11 x64 | 运行 `DFUassistant-1.1.1-win-x64-setup.exe`。需要本机安装 Apple Mobile Device Support x64。 |
 
 1. 用数据线连接一台 iPhone。解锁后信任此电脑。
 2. 点击「进入恢复模式」。已在恢复模式可直接开始引导。
