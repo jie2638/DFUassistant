@@ -67,6 +67,13 @@ class WindowsUsbTests(unittest.TestCase):
             self.assertTrue(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7), set()))
             self.assertFalse(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7), {new_dfu.instance}))
             self.assertFalse(guide._windows_target_dfu(0x9999, set(), guide.UsbReading("kis", 7), set()))
+        # Apple KIS (05AC:1881) paired with child Apple RSM (KIS\VID_05AC&PID_0001) is recognized directly as DFU.
+        kis_rsm = UsbDevice("1881", "USBROOT(0)#USB(2)", r"USB\VID_05AC&PID_1881\KIS", 7, kis_rsm=True)
+        with (patch.object(guide, "_windows_devices", return_value=(kis_rsm,)),
+              patch.object(guide, "_win_restore_dfu_devices", return_value=())):
+            self.assertEqual(guide._read_global_status(), ("dfu", False, ()))
+            self.assertEqual(guide.detect_mode(), "dfu")
+            self.assertEqual(guide._probe_usb_port(kis_rsm.port), guide.UsbReading("dfu", 7))
 
     @unittest.skipUnless(sys.platform == "win32", "Windows SetupAPI")
     def test_native_enumeration_smoke(self):

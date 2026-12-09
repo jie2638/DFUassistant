@@ -118,6 +118,12 @@ class TestApp(guide.DFUGuideApp):
         super().__init__()
         self.withdraw()
 
+    def _load_app_prefs(self):
+        return {"lang": "zh", "theme": "dark"}
+
+    def _save_app_prefs(self):
+        pass
+
     def _start_detector(self):
         pass
 
@@ -458,6 +464,42 @@ class GuideFlowTests(unittest.TestCase):
         self.app.advance_to(3.1)
         self.assertEqual(self.app.count_lbl["text"], "17")
         self.assertIn("20 秒", self.app.sub_lbl["text"])
+
+    def test_language_switcher_supports_only_zh_and_en(self):
+        self.assertEqual(guide.LANGS, ("zh", "en"))
+        self.assertEqual(self.app.lang, "zh")
+        self.assertEqual(self.app.btn_primary["text"], "开始两步引导")
+        self.app.btn_lang.invoke()
+        self.assertEqual(self.app.lang, "en")
+        self.assertEqual(self.app.title(), "DFU Assistant")
+        self.assertEqual(self.app.btn_primary["text"], "Start Two-Step Guide")
+        # Unsupported languages are ignored.
+        self.app.set_language("ja")
+        self.assertEqual(self.app.lang, "en")
+        # Language switch during active guide preserves state and updates text.
+        self.app.btn_primary.invoke()
+        self.assertEqual(self.app.state, "hold_both")
+        self.assertEqual(self.app.title_lbl["text"], "Two-Step DFU Guide")
+        self.app.toggle_language()
+        self.assertEqual(self.app.lang, "zh")
+        self.assertEqual(self.app.state, "hold_both")
+        self.assertEqual(self.app.title_lbl["text"], "两步引导")
+
+    def test_theme_switcher_cycles_system_light_dark(self):
+        self.assertEqual(self.app.theme_pref, "dark")
+        self.assertEqual(self.app.colors["bg"], guide.THEMES["dark"]["bg"])
+        with patch.object(guide, "_detect_system_theme", return_value="light"):
+            self.app.btn_theme.invoke()  # dark -> system
+            self.assertEqual(self.app.theme_pref, "system")
+            self.assertEqual(self.app.resolved_theme, "light")
+            self.assertEqual(self.app.colors["bg"], guide.THEMES["light"]["bg"])
+            self.app.btn_theme.invoke()  # system -> light
+            self.assertEqual(self.app.theme_pref, "light")
+            self.assertEqual(self.app.resolved_theme, "light")
+            self.app.btn_theme.invoke()  # light -> dark
+            self.assertEqual(self.app.theme_pref, "dark")
+            self.assertEqual(self.app.resolved_theme, "dark")
+            self.assertEqual(self.app.colors["bg"], guide.THEMES["dark"]["bg"])
 
 
 if __name__ == "__main__":

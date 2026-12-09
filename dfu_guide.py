@@ -50,22 +50,73 @@ RESULT_TIMEOUT_SECONDS = 15
 AUTO_RECOVERY_POLL_SECONDS = 20
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
-C = {
-    "bg": "#0d1117",
-    "panel": "#161b22",
-    "panel2": "#1f2630",
-    "border": "#30363d",
-    "fg": "#e6edf3",
-    "text": "#c9d1d9",
-    "muted": "#8b949e",
-    "accent": "#58a6ff",
-    "green": "#3fb950",
-    "amber": "#d29922",
-    "red": "#f85149",
-    "yellow": "#f2cc60",
-    "button": "#21262d",
+THEMES = {
+    "dark": {
+        "bg": "#0d1117",
+        "panel": "#161b22",
+        "panel2": "#1f2630",
+        "border": "#30363d",
+        "fg": "#e6edf3",
+        "text": "#c9d1d9",
+        "muted": "#8b949e",
+        "accent": "#58a6ff",
+        "accent_fg": "#0b1220",
+        "accent_hover": "#79b8ff",
+        "green": "#3fb950",
+        "amber": "#d29922",
+        "red": "#f85149",
+        "yellow": "#f2cc60",
+        "button": "#21262d",
+        "mono_fg": "#9fb3c8",
+        "phone_shadow": "#090d12",
+        "phone_body": "#0e141c",
+        "phone_screen": "#070b10",
+        "phone_screen_border": "#1d2633",
+        "phone_speaker": "#2a3644",
+        "phone_btn": "#2b3440",
+        "phone_btn_border": "#46525f",
+        "banner_fg": "#0d1117",
+    },
+    "light": {
+        "bg": "#f6f8fa",
+        "panel": "#ffffff",
+        "panel2": "#eaeef2",
+        "border": "#d0d7de",
+        "fg": "#1f2328",
+        "text": "#24292f",
+        "muted": "#656d76",
+        "accent": "#0969da",
+        "accent_fg": "#ffffff",
+        "accent_hover": "#0550ae",
+        "green": "#1a7f37",
+        "amber": "#9a6700",
+        "red": "#cf222e",
+        "yellow": "#bf8700",
+        "button": "#eaeef2",
+        "mono_fg": "#0550ae",
+        "phone_shadow": "#d8dee4",
+        "phone_body": "#24292f",
+        "phone_screen": "#0f1419",
+        "phone_screen_border": "#32383f",
+        "phone_speaker": "#424a53",
+        "phone_btn": "#57606a",
+        "phone_btn_border": "#6e7781",
+        "banner_fg": "#ffffff",
+    },
 }
+C = dict(THEMES["dark"])
+LANGS = ("zh", "en")
+THEME_MODES = ("system", "light", "dark")
 
+MODE_META = {
+    "dfu": ("05ac:1227", "green"),
+    "recovery": ("USB", "amber"),
+    "normal": ("USB", "accent"),
+    "kis": ("05ac:1881", "amber"),
+    "none": ("—", "muted"),
+    "unknown": ("—", "muted"),
+    "other": ("—", "muted"),
+}
 MODE_INFO = {
     "dfu": ("DFU", "05ac:1227", C["green"]),
     "recovery": ("恢复模式", "USB", C["amber"]),
@@ -75,6 +126,312 @@ MODE_INFO = {
     "unknown": ("USB 状态暂不可读", "—", C["muted"]),
     "other": ("其他 USB 模式", "—", C["muted"]),
 }
+
+STRINGS = {
+    "zh": {
+        "app_title": "DFU 引导助手",
+        "app_subtitle": "支持 iPhone 8／X 至 17 系列、Air 与 SE（第 2、3 代）",
+        "supported_text": "支持 iPhone 8／8 Plus、X 至 17 系列、Air 和 SE（第 2、3 代）。",
+        "lang_btn": "简体中文",
+        "theme_system": "跟随系统",
+        "theme_light": "浅色",
+        "theme_dark": "深色",
+        "detecting": "检测中…",
+        "waiting_conn": "等待连接",
+        "vol_up": "音量 +",
+        "vol_down": "音量 −",
+        "side_btn": "侧边键",
+        "ready": "准备就绪",
+        "unit_sec": "秒",
+        "mode_dfu": "DFU",
+        "mode_recovery": "恢复模式",
+        "mode_normal": "正常模式",
+        "mode_kis": "Apple KIS",
+        "mode_none": "未检测到",
+        "mode_unknown": "USB 状态暂不可读",
+        "mode_other": "其他 USB 模式",
+        "btn_rescan": "重新检测",
+        "btn_start_guide": "开始两步引导",
+        "btn_close": "关闭",
+        "btn_enter_recovery": "进入恢复模式",
+        "btn_cancel": "取消",
+        "btn_restart": "重新开始",
+        "intro_recovery_title": "设备在恢复模式",
+        "intro_recovery_screen": "恢复模式",
+        "intro_multi_recovery": "检测到多台恢复模式设备。请只连接目标设备。",
+        "intro_no_port": "无法确认 USB 端口。请重新连接。",
+        "intro_dfu_title": "设备已在 DFU",
+        "intro_dfu_screen": "DFU",
+        "intro_normal_title": "设备在正常模式",
+        "intro_normal_screen": "正常模式",
+        "intro_normal_hint": "请解锁并信任此电脑。",
+        "intro_none_title": "未检测到设备",
+        "intro_none_screen": "未连接",
+        "intro_none_hint": "请用 USB 数据线连接设备。",
+        "intro_unknown_title": "暂时无法读取 USB 状态",
+        "auto_title": "正在尝试进入恢复模式",
+        "auto_keep_usb": "请保持 USB 连接。",
+        "auto_screen": "正在切换…",
+        "auto_sending": "发送恢复模式指令",
+        "auto_waiting": "等待设备进入恢复模式",
+        "auto_wait_sub": "正在检测恢复模式    剩余约 {secs} 秒（最长 {total} 秒）",
+        "auto_ok_note": "已进入恢复模式。",
+        "auto_left_note": "设备已离开恢复模式。",
+        "note_runtime_win": "请安装 Apple 设备支持组件后重试。",
+        "note_runtime_linux": "请安装 libimobiledevice-utils。",
+        "note_service": "无法连接设备服务。请重新连接 USB。",
+        "note_device": "无法确认 USB 设备。请重新连接。",
+        "note_multiple": "请只连接一台设备。",
+        "note_connect": "连接失败。请重新插拔 USB。",
+        "note_trust": "请解锁 iPhone 并信任此电脑。",
+        "note_model": "无法读取设备型号或标识。",
+        "note_rejected": "设备拒绝进入恢复模式。",
+        "note_timeout": "恢复模式请求超时。",
+        "note_unconfirmed": "未检测到这台设备进入恢复模式。",
+        "start_multi_recovery": "检测到多台恢复模式设备。请只保留要引导的手机。",
+        "start_changed": "设备已变化，请重试。",
+        "start_unknown_model": "无法确认兼容机型。",
+        "step_0_action": "同时按住侧边键和音量减",
+        "step_0_timing": "按满 {s} 秒",
+        "step_1_action": "松开侧边键，继续按住音量减",
+        "step_1_timing": "最多 {s} 秒",
+        "step_2_action": "全部松开，继续检测 DFU",
+        "step_2_timing": "最多 {s} 秒",
+        "guide_title": "两步引导",
+        "hold_both_sub": "即使设备提前黑屏，也继续按住两键，等松键提示",
+        "hold_both_screen": "按住两键",
+        "hold_voldown_screen": "按住音量减",
+        "detect_screen": "识别中…",
+        "detect_phase": "全部松开 · 继续检测 DFU",
+        "detect_sub": "当前状态：{name}  {code}    最长等待 {total} 秒",
+        "restart_unused": "本次未使用辅助重启。",
+        "restart_changed": "原恢复模式设备已变化，跳过辅助重启。",
+        "restart_missed": "已错过辅助重启时机，本次未发送。",
+        "restart_started": "第 {sec:.1f} 秒启动辅助重启。",
+        "restart_sent": " 已发送重启指令。",
+        "restart_fail": " 辅助重启未完成。",
+        "restart_timeout": " 辅助重启超时。",
+        "keep_holding_both": "{note} 继续按住两键",
+        "usb_disconnected_live": "约 {sec:.1f} 秒检测到 USB 断连 · 继续按住两键",
+        "usb_disconnected_note": "第 {sec:.1f} 秒检测到 USB 断连。",
+        "usb_not_disconnected_note": "第一步未检测到 USB 断连。",
+        "dfu_timing_note": "第 2 步开始后约 {sec:.1f} 秒检测到 DFU。",
+        "success_title": "成功进入 DFU",
+        "success_ok": "[OK] 设备已进入 DFU",
+        "success_release": "可以松开所有按键了。",
+        "success_screen": "DFU 模式",
+        "success_sub": "05ac:1227 · 可以松开所有按键",
+        "fail_title": "{total} 秒内没检测到 DFU",
+        "fail_status": "当前状态：{name}  ({code})",
+        "fail_recovery_h": "停在恢复模式",
+        "fail_recovery_p": "请按倒计时松键后重试。",
+        "fail_normal_h": "回到正常模式",
+        "fail_normal_p": "请重新进入恢复模式。",
+        "fail_kis_h": "检测到 Apple KIS (05ac:1881)",
+        "fail_kis_p": "设备可能已通过 KIS 通道进入 DFU，但未能由 Apple 驱动确认。请确认已安装最新版 Apple Mobile Device Support 或 Apple Devices 后重试。",
+        "fail_other_h": "未确认 DFU",
+        "fail_other_p": "请检查数据线和 USB 端口；若设备保持黑屏，请确认已安装 Apple Mobile Device Support 并重试。",
+        "fail_screen": "未进入",
+        "fail_phase": "没检测到 DFU",
+        "fail_sub": "当前：{name}  {code}",
+    },
+    "en": {
+        "app_title": "DFU Assistant",
+        "app_subtitle": "Supports iPhone 8 / X–17 series, Air & SE (2nd, 3rd gen)",
+        "supported_text": "Supports iPhone 8/8 Plus, X–17 series, Air, and SE (2nd & 3rd gen).",
+        "lang_btn": "English",
+        "theme_system": "System",
+        "theme_light": "Light",
+        "theme_dark": "Dark",
+        "detecting": "Detecting…",
+        "waiting_conn": "Waiting",
+        "vol_up": "Vol +",
+        "vol_down": "Vol −",
+        "side_btn": "Side",
+        "ready": "Ready",
+        "unit_sec": "s",
+        "mode_dfu": "DFU",
+        "mode_recovery": "Recovery",
+        "mode_normal": "Normal",
+        "mode_kis": "Apple KIS",
+        "mode_none": "Not Detected",
+        "mode_unknown": "USB Unavailable",
+        "mode_other": "Other USB Mode",
+        "btn_rescan": "Rescan",
+        "btn_start_guide": "Start Two-Step Guide",
+        "btn_close": "Close",
+        "btn_enter_recovery": "Enter Recovery Mode",
+        "btn_cancel": "Cancel",
+        "btn_restart": "Start Over",
+        "intro_recovery_title": "Device in Recovery Mode",
+        "intro_recovery_screen": "Recovery",
+        "intro_multi_recovery": "Multiple recovery devices detected. Keep only the target device connected.",
+        "intro_no_port": "Unable to confirm USB port. Please reconnect.",
+        "intro_dfu_title": "Device Already in DFU",
+        "intro_dfu_screen": "DFU",
+        "intro_normal_title": "Device in Normal Mode",
+        "intro_normal_screen": "Normal",
+        "intro_normal_hint": "Unlock your iPhone and tap Trust This Computer.",
+        "intro_none_title": "No Device Detected",
+        "intro_none_screen": "Disconnected",
+        "intro_none_hint": "Connect your iPhone with a USB cable.",
+        "intro_unknown_title": "Unable to Read USB Status",
+        "auto_title": "Entering Recovery Mode",
+        "auto_keep_usb": "Keep the USB cable connected.",
+        "auto_screen": "Switching…",
+        "auto_sending": "Sending Recovery Command",
+        "auto_waiting": "Waiting for Recovery Mode",
+        "auto_wait_sub": "Detecting Recovery Mode    ~{secs}s left (up to {total}s)",
+        "auto_ok_note": "Entered Recovery Mode.",
+        "auto_left_note": "Device left Recovery Mode.",
+        "note_runtime_win": "Install Apple Mobile Device Support and try again.",
+        "note_runtime_linux": "Please install libimobiledevice-utils.",
+        "note_service": "Cannot connect to device service. Reconnect USB.",
+        "note_device": "Cannot identify USB device. Reconnect USB.",
+        "note_multiple": "Please connect only one device.",
+        "note_connect": "Connection failed. Unplug and reconnect USB.",
+        "note_trust": "Unlock your iPhone and trust this computer.",
+        "note_model": "Unable to read device model or ECID.",
+        "note_rejected": "Device rejected entering Recovery Mode.",
+        "note_timeout": "Recovery Mode request timed out.",
+        "note_unconfirmed": "Did not detect this device entering Recovery Mode.",
+        "start_multi_recovery": "Multiple recovery devices detected. Keep only the target iPhone connected.",
+        "start_changed": "Device changed. Please try again.",
+        "start_unknown_model": "Unable to verify a compatible model.",
+        "step_0_action": "Hold Side + Volume Down together",
+        "step_0_timing": "Hold {s}s",
+        "step_1_action": "Release Side, keep holding Volume Down",
+        "step_1_timing": "Up to {s}s",
+        "step_2_action": "Release all buttons, detecting DFU",
+        "step_2_timing": "Up to {s}s",
+        "guide_title": "Two-Step DFU Guide",
+        "hold_both_sub": "Keep holding both buttons even if the screen turns black early",
+        "hold_both_screen": "Hold Both",
+        "hold_voldown_screen": "Hold Vol −",
+        "detect_screen": "Detecting…",
+        "detect_phase": "Release All · Detecting DFU",
+        "detect_sub": "Status: {name}  {code}    Waiting up to {total}s",
+        "restart_unused": "Assisted reboot was not used.",
+        "restart_changed": "Recovery device changed; skipped assisted reboot.",
+        "restart_missed": "Missed assisted reboot window.",
+        "restart_started": "Started assisted reboot at {sec:.1f}s.",
+        "restart_sent": " Reboot command sent.",
+        "restart_fail": " Assisted reboot did not complete.",
+        "restart_timeout": " Assisted reboot timed out.",
+        "keep_holding_both": "{note} Keep holding both buttons",
+        "usb_disconnected_live": "USB disconnect at ~{sec:.1f}s · Keep holding both",
+        "usb_disconnected_note": "USB disconnect detected at {sec:.1f}s.",
+        "usb_not_disconnected_note": "No USB disconnect detected during step 1.",
+        "dfu_timing_note": "DFU detected ~{sec:.1f}s into step 2.",
+        "success_title": "DFU Mode Entered",
+        "success_ok": "[OK] Device is now in DFU Mode",
+        "success_release": "You can release all buttons now.",
+        "success_screen": "DFU Mode",
+        "success_sub": "05ac:1227 · Release all buttons",
+        "fail_title": "DFU Not Detected Within {total}s",
+        "fail_status": "Current status: {name}  ({code})",
+        "fail_recovery_h": "Still in Recovery Mode",
+        "fail_recovery_p": "Follow the countdown to release buttons and try again.",
+        "fail_normal_h": "Returned to Normal Mode",
+        "fail_normal_p": "Please enter Recovery Mode again.",
+        "fail_kis_h": "Detected Apple KIS (05ac:1881)",
+        "fail_kis_p": "The device may have entered DFU over KIS, but Apple's driver has not confirmed it. Check Apple Mobile Device Support / Apple Devices and retry.",
+        "fail_other_h": "DFU Not Confirmed",
+        "fail_other_p": "Check your USB cable and port. If the screen stays black, verify Apple Mobile Device Support is installed and retry.",
+        "fail_screen": "Not in DFU",
+        "fail_phase": "DFU Not Detected",
+        "fail_sub": "Current: {name}  {code}",
+    },
+}
+
+
+def _config_path():
+    if WINDOWS:
+        base = os.environ.get("APPDATA")
+        root = Path(base) if base else (Path.home() / "AppData" / "Roaming")
+        return root / "DFUassistant" / "settings.json"
+    base = os.environ.get("XDG_CONFIG_HOME")
+    root = Path(base) if base else (Path.home() / ".config")
+    return root / "dfuassistant" / "settings.json"
+
+
+def _load_prefs():
+    prefs = {"lang": "zh", "theme": "system"}
+    try:
+        data = json.loads(_config_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return prefs
+    if isinstance(data, dict):
+        if data.get("lang") in LANGS:
+            prefs["lang"] = data["lang"]
+        if data.get("theme") in THEME_MODES:
+            prefs["theme"] = data["theme"]
+    return prefs
+
+
+def _save_prefs(lang, theme):
+    try:
+        path = _config_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"lang": lang, "theme": theme}, indent=2), encoding="utf-8")
+    except OSError:
+        pass
+
+
+def _detect_system_theme():
+    if WINDOWS:
+        try:
+            import winreg
+            key_path = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, key_path) as key:
+                value, _ = winreg.QueryValueEx(key, "AppsUseLightTheme")
+                return "light" if value else "dark"
+        except OSError:
+            return "dark"
+    gsettings = shutil.which("gsettings")
+    if gsettings:
+        for schema_key in (
+            ("org.gnome.desktop.interface", "color-scheme"),
+            ("org.gnome.desktop.interface", "gtk-theme"),
+        ):
+            try:
+                res = subprocess.run(
+                    [gsettings, "get", *schema_key], capture_output=True,
+                    text=True, errors="replace", timeout=0.6,
+                )
+                val = res.stdout.strip().strip("'\"").lower()
+                if "dark" in val:
+                    return "dark"
+                if "light" in val or (schema_key[1] == "color-scheme" and val == "default"):
+                    return "light"
+            except (OSError, subprocess.SubprocessError):
+                pass
+    try:
+        kde = Path.home() / ".config" / "kdeglobals"
+        if kde.is_file():
+            for line in kde.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.strip().lower().startswith("colorscheme="):
+                    return "dark" if "dark" in line.lower() else "light"
+    except OSError:
+        pass
+    return "dark"
+
+
+def _apply_windows_titlebar_theme(window, dark):
+    if not WINDOWS:
+        return
+    try:
+        import ctypes
+        window.update_idletasks()
+        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        val = ctypes.c_int(1 if dark else 0)
+        for attr in (20, 19):
+            if ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                hwnd, attr, ctypes.byref(val), ctypes.sizeof(val)
+            ) == 0:
+                break
+    except Exception:
+        pass
 
 # Board IDs in ProductType order, from libirecovery's device database.
 IPHONE_BOARDS = (
@@ -247,12 +604,22 @@ def _windows_target_dfu(ecid, preexisting, reading, preexisting_usb_dfu=()):
         except OSError:
             usb_devices = ()
         for dev in usb_devices:
-            if dev.pid != PID_DFU or dev.instance in preexisting_usb_dfu:
+            if not _windows_is_dfu_device(dev) or dev.instance in preexisting_usb_dfu:
                 continue
             dev_ecid = _serial_number(dev.instance.rsplit("\\", 1)[-1], "ECID")
             if ecid is None or dev_ecid is None or dev_ecid == ecid:
                 return True
     return False
+
+
+def _windows_is_dfu_device(device):
+    return device.pid == PID_DFU or (device.pid == PID_KIS and getattr(device, "kis_rsm", False))
+
+
+def _windows_device_mode(device):
+    if _windows_is_dfu_device(device):
+        return "dfu"
+    return USB_MODES.get(device.pid, "other")
 
 
 def _probe_usb_port(port):
@@ -263,7 +630,7 @@ def _probe_usb_port(port):
             return UsbReading("unknown")
         if len(devices) == 1:
             item = devices[0]
-            return UsbReading(USB_MODES.get(item.pid, "other"), item.devnum)
+            return UsbReading(_windows_device_mode(item), item.devnum)
         return UsbReading("unknown" if devices else "none")
     try:
         devnum = int((port / "devnum").read_text().strip())
@@ -423,9 +790,13 @@ def _pids_from_lsusb():
 def _detected_pids():
     if WINDOWS:
         try:
-            return {d.pid for d in _windows_devices()}
+            devices = _windows_devices()
         except OSError:
             return set()
+        pids = {d.pid for d in devices}
+        if any(_windows_is_dfu_device(d) for d in devices):
+            pids.add(PID_DFU)
+        return pids
     pids = _pids_from_sysfs()
     if pids is None:
         pids = _pids_from_lsusb()
@@ -450,7 +821,7 @@ def _read_global_status():
         except OSError:
             return "unknown", False, ()
         pids = {d.pid for d in devices}
-        if _win_restore_dfu_devices():
+        if any(_windows_is_dfu_device(d) for d in devices) or _win_restore_dfu_devices():
             pids.add(PID_DFU)
         return _mode_from_pids(pids), bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
     pids = _detected_pids()
@@ -557,10 +928,16 @@ def _asset_path(name):
 class DFUGuideApp(tk.Tk):
     def __init__(self):
         super().__init__()
-        self.title("DFU 引导助手")
+        prefs = self._load_app_prefs()
+        self.lang = prefs.get("lang", "zh") if prefs.get("lang") in LANGS else "zh"
+        self.theme_pref = prefs.get("theme", "system") if prefs.get("theme") in THEME_MODES else "system"
+        self.resolved_theme = _detect_system_theme() if self.theme_pref == "system" else self.theme_pref
+        self.colors = dict(THEMES[self.resolved_theme])
+
+        self.title(self._t("app_title"))
         self.geometry("1080x720")
         self.minsize(900, 640)
-        self.configure(bg=C["bg"])
+        self.configure(bg=self.colors["bg"])
         self.family = self._pick_family()
         self.mono = self._pick_mono()
 
@@ -589,7 +966,17 @@ class DFUGuideApp(tk.Tk):
         self._closing = False
         self._events = queue.Queue()
         self._bar_frac = 0.0
-        self._bar_color = C["accent"]
+        self._bar_color_key = "accent"
+        self._phase_color_key = "fg"
+        self._phase_banner = False
+        self._count_color_key = "accent"
+        self._screen_text_val = self._t("waiting_conn")
+        self._screen_color_key = "muted"
+        self._highlight_keys = ()
+        self._done_kind = None
+        self._done_notes = ()
+        self._intro_note = None
+        self._intro_note_level = "ok"
         self._phone_buttons = {}
         self._phone_labels = {}
         self._screen_text = None
@@ -598,10 +985,187 @@ class DFUGuideApp(tk.Tk):
 
         self._apply_window_icon()
         self._build_ui()
+        self._apply_theme(redraw=False)
         self._start_detector()
         self.after(100, self._drain_events)
+        self.after(2000, self._poll_system_theme)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.show_intro()
+
+    # ---------- 语言与主题 ----------
+
+    def _load_app_prefs(self):
+        return _load_prefs()
+
+    def _save_app_prefs(self):
+        _save_prefs(self.lang, self.theme_pref)
+
+    def _t(self, key, **kwargs):
+        template = STRINGS[self.lang][key]
+        return template.format(**kwargs) if kwargs else template
+
+    def _steps(self):
+        return (
+            (self._t("step_0_action"), self._t("step_0_timing", s=HOLD_BOTH_SECONDS)),
+            (self._t("step_1_action"), self._t("step_1_timing", s=HOLD_VOL_DOWN_SECONDS)),
+            (self._t("step_2_action"), self._t("step_2_timing", s=RESULT_TIMEOUT_SECONDS)),
+        )
+
+    def _mode_info(self, mode):
+        code, color_key = MODE_META[mode]
+        return self._t(f"mode_{mode}"), code, self.colors[color_key]
+
+    def _resolve_color(self, key_or_hex):
+        return self.colors.get(key_or_hex, key_or_hex)
+
+    def toggle_language(self):
+        self.set_language("en" if self.lang == "zh" else "zh")
+
+    def set_language(self, lang):
+        if lang not in LANGS or lang == self.lang:
+            return
+        self.lang = lang
+        self._save_app_prefs()
+        self._apply_language()
+
+    def cycle_theme(self):
+        idx = THEME_MODES.index(self.theme_pref)
+        self.set_theme(THEME_MODES[(idx + 1) % len(THEME_MODES)])
+
+    def set_theme(self, theme_pref):
+        if theme_pref not in THEME_MODES:
+            return
+        self.theme_pref = theme_pref
+        self._save_app_prefs()
+        self.resolved_theme = _detect_system_theme() if theme_pref == "system" else theme_pref
+        self._apply_theme(redraw=True)
+
+    def _poll_system_theme(self):
+        if self._closing:
+            return
+        if self.theme_pref == "system":
+            detected = _detect_system_theme()
+            if detected != self.resolved_theme:
+                self.resolved_theme = detected
+                self._apply_theme(redraw=True)
+        self.after(2000, self._poll_system_theme)
+
+    def _theme_btn_text(self):
+        return self._t(f"theme_{self.theme_pref}")
+
+    def _apply_theme(self, redraw=True):
+        c = self.colors = dict(THEMES[self.resolved_theme])
+        self.configure(bg=c["bg"])
+        self._header_frame.configure(bg=c["bg"])
+        if self._logo_lbl is not None:
+            self._logo_lbl.configure(bg=c["bg"])
+        self._brand_lbl.configure(bg=c["bg"], fg=c["fg"])
+        self._subtitle_lbl.configure(bg=c["bg"], fg=c["muted"])
+        self._right_header.configure(bg=c["bg"])
+        self._status_box.configure(bg=c["bg"])
+        self._controls_box.configure(bg=c["bg"])
+        self.dot.configure(bg=c["bg"])
+        self.status_lbl.configure(bg=c["bg"])
+        for btn in (self.btn_theme, self.btn_lang):
+            btn.configure(
+                bg=c["button"], fg=c["fg"],
+                activebackground=c["panel2"], activeforeground=c["fg"],
+                highlightbackground=c["border"],
+            )
+        self.btn_theme.configure(text=self._theme_btn_text())
+        self.btn_lang.configure(text=self._t("lang_btn"))
+
+        self._body_frame.configure(bg=c["bg"])
+        self._left_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self.phone.configure(bg=c["panel"])
+        self._right_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self.title_lbl.configure(bg=c["panel"], fg=c["fg"])
+        self.info.configure(bg=c["panel"], fg=c["text"])
+        self._configure_info_tags()
+
+        self._footer_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self._footer_row.configure(bg=c["panel"])
+        self._count_box.configure(bg=c["panel"])
+        self.count_lbl.configure(bg=c["panel"], fg=self._resolve_color(self._count_color_key))
+        self.count_unit.configure(bg=c["panel"], fg=c["muted"])
+        self._btn_box.configure(bg=c["panel"])
+        self.btn_primary.configure(
+            bg=c["accent"], fg=c["accent_fg"],
+            activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
+        )
+        self.btn_secondary.configure(
+            bg=c["button"], fg=c["fg"],
+            activebackground=c["panel2"], activeforeground=c["fg"],
+        )
+        self._text_box.configure(bg=c["panel"])
+        phase_col = self._resolve_color(self._phase_color_key)
+        self.phase_lbl.configure(
+            fg=c["banner_fg"] if self._phase_banner else phase_col,
+            bg=phase_col if self._phase_banner else c["panel"],
+        )
+        self.sub_lbl.configure(bg=c["panel"], fg=c["muted"])
+        self.bar.configure(bg=c["panel"])
+        _apply_windows_titlebar_theme(self, self.resolved_theme == "dark")
+        if redraw:
+            self._draw_phone()
+            self._draw_bar()
+            self._refresh_status()
+
+    def _apply_language(self):
+        self.title(self._t("app_title"))
+        self._brand_lbl.configure(text=self._t("app_title"))
+        self._subtitle_lbl.configure(text=self._t("app_subtitle"))
+        self.btn_theme.configure(text=self._theme_btn_text())
+        self.btn_lang.configure(text=self._t("lang_btn"))
+        self._draw_phone()
+        self._refresh_status()
+        if self.state == "intro":
+            self.show_intro(note=self._intro_note, note_level=self._intro_note_level)
+        elif self.state == "busy":
+            self.title_lbl.configure(text=self._t("auto_title"))
+            self._set_info([(self._t("auto_keep_usb"), "p")])
+            self._set_screen(self._t("auto_screen"), "accent")
+            if self._auto_wait_deadline is not None:
+                self._set_phase(self._t("auto_waiting"), "accent")
+                remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
+                secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
+                self._set_count(str(secs), "accent", self._t("unit_sec"))
+                self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
+                self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+            else:
+                self._set_phase(self._t("auto_sending"), "accent")
+        elif self.state == "hold_both":
+            self.title_lbl.configure(text=self._t("guide_title"))
+            self._render_steps(self._steps(), 0)
+            self._set_screen(self._t("hold_both_screen"), "yellow")
+            self._set_phase(self._t("step_0_action"), "yellow")
+            self.count_unit.configure(text=self._t("unit_sec"))
+            self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+            if self._recovery_left_at is not None:
+                self._set_sub(self._t("usb_disconnected_live", sec=self._recovery_left_at))
+            elif not self._restart_note:
+                self._set_sub(self._t("hold_both_sub"))
+        elif self.state == "hold_volume_down":
+            self.title_lbl.configure(text=self._t("guide_title"))
+            self._render_steps(self._steps(), 1)
+            self._set_screen(self._t("hold_voldown_screen"), "green")
+            self._set_phase(self._t("step_1_action"), "green", banner=True)
+            self.count_unit.configure(text=self._t("unit_sec"))
+            self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+        elif self.state == "detect":
+            self.title_lbl.configure(text=self._t("guide_title"))
+            self._render_steps(self._steps(), 2)
+            self._set_screen(self._t("detect_screen"), "accent")
+            self._set_phase(self._t("detect_phase"), "accent")
+            self.count_unit.configure(text=self._t("unit_sec"))
+            name, code, _ = self._mode_info(self._guide_mode)
+            self._set_sub(self._t("detect_sub", name=name, code=code, total=RESULT_TIMEOUT_SECONDS))
+            self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+        elif self.state == "done":
+            if self._done_kind == "success":
+                self._render_success_view(self._done_notes)
+            elif self._done_kind == "failure":
+                self._render_failure_view()
 
     # ---------- 外观 ----------
 
@@ -640,87 +1204,124 @@ class DFUGuideApp(tk.Tk):
         return self.family
 
     def _build_ui(self):
-        header = tk.Frame(self, bg=C["bg"])
+        c = self.colors
+        header = tk.Frame(self, bg=c["bg"])
         header.pack(fill="x", padx=26, pady=(18, 6))
+        self._header_frame = header
+        self._logo_lbl = None
         logo_path = _asset_path("dfuassistant-header.png")
         if logo_path is not None:
             try:
                 self._header_logo = tk.PhotoImage(file=str(logo_path))
-                tk.Label(header, image=self._header_logo, bg=C["bg"], bd=0).pack(side="left", padx=(0, 10))
+                self._logo_lbl = tk.Label(header, image=self._header_logo, bg=c["bg"], bd=0)
+                self._logo_lbl.pack(side="left", padx=(0, 10))
             except tk.TclError:
                 self._header_logo = None
-        tk.Label(header, text="DFU 引导助手", bg=C["bg"], fg=C["fg"],
-                 font=(self.family, 19, "bold")).pack(side="left")
-        tk.Label(header, text="支持 iPhone 8／X 至 17 系列、Air 与 SE（第 2、3 代）", bg=C["bg"],
-                 fg=C["muted"], font=(self.family, 10)).pack(side="left", padx=(14, 0), pady=(7, 0))
+        self._brand_lbl = tk.Label(header, text=self._t("app_title"), bg=c["bg"], fg=c["fg"],
+                                   font=(self.family, 19, "bold"))
+        self._brand_lbl.pack(side="left")
+        self._subtitle_lbl = tk.Label(header, text=self._t("app_subtitle"), bg=c["bg"],
+                                      fg=c["muted"], font=(self.family, 10))
+        self._subtitle_lbl.pack(side="left", padx=(14, 0), pady=(7, 0))
 
-        status_box = tk.Frame(header, bg=C["bg"])
+        right_header = tk.Frame(header, bg=c["bg"])
+        right_header.pack(side="right")
+        self._right_header = right_header
+
+        status_box = tk.Frame(right_header, bg=c["bg"])
         status_box.pack(side="right")
-        self.dot = tk.Canvas(status_box, width=16, height=16, bg=C["bg"], highlightthickness=0)
+        self._status_box = status_box
+        self.dot = tk.Canvas(status_box, width=16, height=16, bg=c["bg"], highlightthickness=0)
         self.dot.pack(side="left")
-        self.status_lbl = tk.Label(status_box, text="检测中…", bg=C["bg"],
-                                   fg=C["muted"], font=(self.family, 11, "bold"))
+        self.status_lbl = tk.Label(status_box, text=self._t("detecting"), bg=c["bg"],
+                                   fg=c["muted"], font=(self.family, 11, "bold"))
         self.status_lbl.pack(side="left", padx=(4, 0))
 
-        body = tk.Frame(self, bg=C["bg"])
-        body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
+        controls_box = tk.Frame(right_header, bg=c["bg"])
+        controls_box.pack(side="right", padx=(0, 14))
+        self._controls_box = controls_box
+        self.btn_theme = tk.Button(
+            controls_box, text=self._theme_btn_text(), command=self.cycle_theme,
+            bg=c["button"], fg=c["fg"], activebackground=c["panel2"], activeforeground=c["fg"],
+            font=(self.family, 9), relief="flat", bd=0, padx=10, pady=4,
+            highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
+        )
+        self.btn_theme.pack(side="left", padx=(0, 6))
+        self.btn_lang = tk.Button(
+            controls_box, text=self._t("lang_btn"), command=self.toggle_language,
+            bg=c["button"], fg=c["fg"], activebackground=c["panel2"], activeforeground=c["fg"],
+            font=(self.family, 9), relief="flat", bd=0, padx=10, pady=4,
+            highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
+        )
+        self.btn_lang.pack(side="left")
 
-        left = tk.Frame(body, bg=C["panel"], highlightbackground=C["border"], highlightthickness=1)
+        body = tk.Frame(self, bg=c["bg"])
+        body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
+        self._body_frame = body
+
+        left = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         left.pack(side="left", fill="y")
-        self.phone = tk.Canvas(left, width=352, height=470, bg=C["panel"], highlightthickness=0)
+        self._left_panel = left
+        self.phone = tk.Canvas(left, width=352, height=470, bg=c["panel"], highlightthickness=0)
         self.phone.pack(padx=6, pady=6)
         self._draw_phone()
 
-        right = tk.Frame(body, bg=C["panel"], highlightbackground=C["border"], highlightthickness=1)
+        right = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         right.pack(side="left", fill="both", expand=True, padx=(16, 0))
+        self._right_panel = right
 
-        self.title_lbl = tk.Label(right, text="", bg=C["panel"], fg=C["fg"],
+        self.title_lbl = tk.Label(right, text="", bg=c["panel"], fg=c["fg"],
                                   font=(self.family, 23, "bold"), anchor="w", justify="left")
         self.title_lbl.pack(fill="x", padx=28, pady=(26, 10))
 
-        self.info = tk.Text(right, bg=C["panel"], fg=C["text"], bd=0, highlightthickness=0,
+        self.info = tk.Text(right, bg=c["panel"], fg=c["text"], bd=0, highlightthickness=0,
                             relief="flat", wrap="word", cursor="arrow", insertwidth=0,
                             font=(self.family, 12), spacing1=1, spacing3=2)
         self.info.pack(fill="both", expand=True, padx=28, pady=(0, 18))
         self.info.configure(state="disabled")
         self._configure_info_tags()
 
-        footer = tk.Frame(self, bg=C["panel"], highlightbackground=C["border"], highlightthickness=1)
+        footer = tk.Frame(self, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         footer.pack(fill="x", padx=26, pady=(14, 22))
+        self._footer_panel = footer
 
-        row = tk.Frame(footer, bg=C["panel"])
+        row = tk.Frame(footer, bg=c["panel"])
         row.pack(fill="x", padx=26, pady=(16, 10))
+        self._footer_row = row
 
-        count_box = tk.Frame(row, bg=C["panel"])
+        count_box = tk.Frame(row, bg=c["panel"])
         count_box.pack(side="left")
-        self.count_lbl = tk.Label(count_box, text="—", bg=C["panel"], fg=C["accent"],
+        self._count_box = count_box
+        self.count_lbl = tk.Label(count_box, text="—", bg=c["panel"], fg=c["accent"],
                                   font=(self.mono, 52, "bold"), width=3, anchor="e")
         self.count_lbl.pack(side="left")
-        self.count_unit = tk.Label(count_box, text="", bg=C["panel"], fg=C["muted"],
+        self.count_unit = tk.Label(count_box, text="", bg=c["panel"], fg=c["muted"],
                                    font=(self.family, 11))
         self.count_unit.pack(side="left", anchor="s", pady=(0, 14))
 
-        btn_box = tk.Frame(row, bg=C["panel"])
+        btn_box = tk.Frame(row, bg=c["panel"])
         btn_box.pack(side="right")
-        self.btn_primary = tk.Button(btn_box, text="", bg=C["accent"], fg="#0b1220",
-                                     activebackground="#79b8ff", activeforeground="#0b1220",
+        self._btn_box = btn_box
+        self.btn_primary = tk.Button(btn_box, text="", bg=c["accent"], fg=c["accent_fg"],
+                                     activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
                                      font=(self.family, 11, "bold"), relief="flat", bd=0,
                                      padx=20, pady=10, cursor="hand2")
-        self.btn_secondary = tk.Button(btn_box, text="", bg=C["button"], fg=C["fg"],
-                                       activebackground=C["panel2"], activeforeground=C["fg"],
+        self.btn_secondary = tk.Button(btn_box, text="", bg=c["button"], fg=c["fg"],
+                                       activebackground=c["panel2"], activeforeground=c["fg"],
                                        font=(self.family, 11), relief="flat", bd=0,
                                        padx=16, pady=10, cursor="hand2")
 
-        text_box = tk.Frame(row, bg=C["panel"])
+        text_box = tk.Frame(row, bg=c["panel"])
         text_box.pack(side="left", fill="both", expand=True, padx=(20, 16))
-        self.phase_lbl = tk.Label(text_box, text="准备就绪", bg=C["panel"], fg=C["fg"],
+        self._text_box = text_box
+        self.phase_lbl = tk.Label(text_box, text=self._t("ready"), bg=c["panel"], fg=c["fg"],
                                   font=(self.family, 16, "bold"), anchor="w", justify="left")
         self.phase_lbl.pack(fill="x", anchor="w")
-        self.sub_lbl = tk.Label(text_box, text="", bg=C["panel"], fg=C["muted"],
+        self.sub_lbl = tk.Label(text_box, text="", bg=c["panel"], fg=c["muted"],
                                 font=(self.family, 10), anchor="w", justify="left")
         self.sub_lbl.pack(fill="x", anchor="w", pady=(3, 0))
 
-        self.bar = tk.Canvas(footer, height=8, bg=C["panel"], highlightthickness=0)
+        self.bar = tk.Canvas(footer, height=8, bg=c["panel"], highlightthickness=0)
         self.bar.pack(fill="x", padx=26, pady=(0, 16))
         self.bar.bind("<Configure>", lambda _e: self._draw_bar())
 
@@ -731,47 +1332,51 @@ class DFUGuideApp(tk.Tk):
         body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
 
     def _configure_info_tags(self):
-        self.info.tag_configure("h", font=(self.family, 15, "bold"), foreground=C["fg"],
+        c = self.colors
+        self.info.tag_configure("h", font=(self.family, 15, "bold"), foreground=c["fg"],
                                 spacing1=12, spacing3=5)
-        self.info.tag_configure("p", font=(self.family, 12), foreground=C["text"],
+        self.info.tag_configure("p", font=(self.family, 12), foreground=c["text"],
                                 spacing1=2, spacing3=5)
-        self.info.tag_configure("dim", font=(self.family, 11), foreground=C["muted"],
+        self.info.tag_configure("dim", font=(self.family, 11), foreground=c["muted"],
                                 spacing1=5, spacing3=7)
-        self.info.tag_configure("ok", font=(self.family, 12, "bold"), foreground=C["green"],
+        self.info.tag_configure("ok", font=(self.family, 12, "bold"), foreground=c["green"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("warn", font=(self.family, 12, "bold"), foreground=C["amber"],
+        self.info.tag_configure("warn", font=(self.family, 12, "bold"), foreground=c["amber"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("bad", font=(self.family, 12, "bold"), foreground=C["red"],
+        self.info.tag_configure("bad", font=(self.family, 12, "bold"), foreground=c["red"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("step", font=(self.family, 12), foreground=C["text"],
+        self.info.tag_configure("step", font=(self.family, 12), foreground=c["text"],
                                 lmargin1=6, lmargin2=20, spacing1=3, spacing3=4)
-        self.info.tag_configure("step_on", font=(self.family, 13, "bold"), foreground=C["yellow"],
+        self.info.tag_configure("step_on", font=(self.family, 13, "bold"), foreground=c["yellow"],
                                 lmargin1=6, lmargin2=20, spacing1=4, spacing3=5)
-        self.info.tag_configure("mono", font=(self.mono, 11), foreground="#9fb3c8",
+        self.info.tag_configure("mono", font=(self.mono, 11), foreground=c["mono_fg"],
                                 lmargin1=12, lmargin2=12, spacing1=2, spacing3=5)
 
     def _draw_phone(self):
         c = self.phone
+        pal = self.colors
         c.delete("all")
         x0, y0, x1, y1 = 120, 30, 280, 426
-        rounded_rect(c, x0 - 7, y0 - 7, x1 + 7, y1 + 7, 42, fill="#090d12", outline="")
-        rounded_rect(c, x0, y0, x1, y1, 34, fill="#0e141c", outline=C["border"], width=2)
+        rounded_rect(c, x0 - 7, y0 - 7, x1 + 7, y1 + 7, 42, fill=pal["phone_shadow"], outline="")
+        rounded_rect(c, x0, y0, x1, y1, 34, fill=pal["phone_body"], outline=pal["border"], width=2)
         rounded_rect(c, x0 + 10, y0 + 10, x1 - 10, y1 - 10, 26,
-                     fill="#070b10", outline="#1d2633", width=1)
-        rounded_rect(c, 174, 38, 226, 52, 7, fill="#0e141c", outline="")
-        c.create_line(190, 45, 210, 45, fill="#2a3644", width=2)
-        c.create_oval(216, 42, 222, 48, fill="#1d2633", outline="")
+                     fill=pal["phone_screen"], outline=pal["phone_screen_border"], width=1)
+        rounded_rect(c, 174, 38, 226, 52, 7, fill=pal["phone_body"], outline="")
+        c.create_line(190, 45, 210, 45, fill=pal["phone_speaker"], width=2)
+        c.create_oval(216, 42, 222, 48, fill=pal["phone_screen_border"], outline="")
 
-        c.create_text(200, 88, text=self._device_identity, fill=C["muted"],
+        c.create_text(200, 88, text=self._device_identity, fill=pal["muted"],
                       font=(self.family, 9), width=150, justify="center")
-        self._screen_text = c.create_text(200, 146, text="等待连接", fill=C["muted"],
-                                          font=(self.family, 13, "bold"), width=132,
-                                          justify="center")
-        c.create_line(178, 400, 222, 400, fill="#2a3644", width=3)
+        self._screen_text = c.create_text(
+            200, 146, text=self._screen_text_val,
+            fill=self._resolve_color(self._screen_color_key),
+            font=(self.family, 13, "bold"), width=132, justify="center",
+        )
+        c.create_line(178, 400, 222, 400, fill=pal["phone_speaker"], width=3)
 
         def button(x0b, y0b, x1b, y1b, key):
             item = rounded_rect(c, x0b, y0b, x1b, y1b, 3,
-                                fill="#2b3440", outline="#46525f", width=1)
+                                fill=pal["phone_btn"], outline=pal["phone_btn_border"], width=1)
             self._phone_buttons[key] = item
 
         button(111, 140, 120, 186, "volup")
@@ -779,16 +1384,18 @@ class DFUGuideApp(tk.Tk):
         button(280, 150, 289, 246, "side")
 
         def label(x, y, text, key):
-            item = c.create_text(x, y, text=text, fill=C["muted"], font=(self.family, 10),
+            item = c.create_text(x, y, text=text, fill=pal["muted"], font=(self.family, 10),
                                  anchor="e" if x < 200 else "w")
             self._phone_labels[key] = item
 
-        label(104, 163, "音量 +", "volup")
-        label(104, 221, "音量 −", "voldown")
-        label(296, 191, "侧边键", "side")
-        c.create_line(107, 163, 112, 163, fill="#46525f")
-        c.create_line(107, 221, 112, 221, fill="#46525f")
-        c.create_line(289, 191, 294, 191, fill="#46525f")
+        label(104, 163, self._t("vol_up"), "volup")
+        label(104, 221, self._t("vol_down"), "voldown")
+        label(296, 191, self._t("side_btn"), "side")
+        c.create_line(107, 163, 112, 163, fill=pal["phone_btn_border"])
+        c.create_line(107, 221, 112, 221, fill=pal["phone_btn_border"])
+        c.create_line(289, 191, 294, 191, fill=pal["phone_btn_border"])
+        if self._highlight_keys:
+            self.set_highlight(self._highlight_keys)
 
     def _show_product(self, product):
         identity = product or "iPhone"
@@ -801,7 +1408,7 @@ class DFUGuideApp(tk.Tk):
             mode = self._guide_mode
         else:
             mode = "recovery" if self.state == "intro" and self._has_recovery else self.mode
-        name, code, color = MODE_INFO[mode]
+        name, code, color = self._mode_info(mode)
         self.dot.delete("all")
         self.dot.create_oval(2, 2, 14, 14, fill=color, outline="")
         self.status_lbl.config(text=f"{name}  {code}", fg=color)
@@ -858,13 +1465,13 @@ class DFUGuideApp(tk.Tk):
             if token != self._guide_token:
                 return
             if kind == "helper_ok":
-                self._restart_note = f"{self._restart_note} 已发送重启指令。"
+                self._restart_note = f"{self._restart_note}{self._t('restart_sent')}"
                 if self.state == "hold_both" and self._recovery_left_at is None:
-                    self._set_sub(f"{self._restart_note} 继续按住两键")
+                    self._set_sub(self._t("keep_holding_both", note=self._restart_note))
             elif kind == "helper_fail":
-                self._restart_note += " 辅助重启未完成。"
+                self._restart_note += self._t("restart_fail")
                 if self.state == "hold_both" and self._recovery_left_at is None:
-                    self._set_sub(f"{self._restart_note} 继续按住两键")
+                    self._set_sub(self._t("keep_holding_both", note=self._restart_note))
 
     # ---------- 通用面板 ----------
 
@@ -898,10 +1505,13 @@ class DFUGuideApp(tk.Tk):
             self.btn_secondary.pack(side="right", padx=(0, 10))
 
     def _set_phase(self, text, color, banner=False):
+        self._phase_color_key = color
+        self._phase_banner = banner
+        col = self._resolve_color(color)
         self.phase_lbl.config(
             text=text,
-            fg=C["bg"] if banner else color,
-            bg=color if banner else C["panel"],
+            fg=self.colors["banner_fg"] if banner else col,
+            bg=col if banner else self.colors["panel"],
             font=(self.family, 18 if banner else 16, "bold"),
             padx=12 if banner else 0,
             pady=4 if banner else 0,
@@ -911,12 +1521,13 @@ class DFUGuideApp(tk.Tk):
         self.sub_lbl.config(text=text)
 
     def _set_count(self, text, color, unit=""):
-        self.count_lbl.config(text=text, fg=color)
+        self._count_color_key = color
+        self.count_lbl.config(text=text, fg=self._resolve_color(color))
         self.count_unit.config(text=unit)
 
     def _set_bar(self, fraction, color):
         self._bar_frac = max(0.0, min(1.0, fraction))
-        self._bar_color = color
+        self._bar_color_key = color
         self._draw_bar()
 
     def _draw_bar(self):
@@ -924,25 +1535,33 @@ class DFUGuideApp(tk.Tk):
         c.delete("all")
         width = max(c.winfo_width(), 1)
         height = max(c.winfo_height(), 8)
-        c.create_rectangle(0, 2, width, height - 2, fill=C["panel2"], outline="")
+        c.create_rectangle(0, 2, width, height - 2, fill=self.colors["panel2"], outline="")
         filled = int(width * self._bar_frac)
         if filled > 2:
-            c.create_rectangle(0, 2, filled, height - 2, fill=self._bar_color, outline="")
+            c.create_rectangle(0, 2, filled, height - 2,
+                               fill=self._resolve_color(self._bar_color_key), outline="")
 
     def _set_screen(self, text, color=None):
+        self._screen_text_val = text
+        self._screen_color_key = color or "muted"
         if self._screen_text is not None:
-            self.phone.itemconfigure(self._screen_text, text=text, fill=color or C["muted"])
+            self.phone.itemconfigure(
+                self._screen_text, text=text,
+                fill=self._resolve_color(self._screen_color_key),
+            )
 
     def set_highlight(self, keys):
-        keys = set(keys)
+        self._highlight_keys = tuple(keys)
+        keyset = set(keys)
+        pal = self.colors
         for key, item in self._phone_buttons.items():
-            active = key in keys
+            active = key in keyset
             self.phone.itemconfigure(item,
-                                     fill=C["yellow"] if active else "#2b3440",
-                                     outline=C["yellow"] if active else "#46525f",
+                                     fill=pal["yellow"] if active else pal["phone_btn"],
+                                     outline=pal["yellow"] if active else pal["phone_btn_border"],
                                      width=3 if active else 1)
             self.phone.itemconfigure(self._phone_labels[key],
-                                     fill=C["yellow"] if active else C["muted"])
+                                     fill=pal["yellow"] if active else pal["muted"])
 
     # ---------- 首页 ----------
 
@@ -956,11 +1575,14 @@ class DFUGuideApp(tk.Tk):
         self._auto_token += 1
         self._auto_busy = False
         self._auto_wait_deadline = None
+        self._done_kind = None
+        self._intro_note = note
+        self._intro_note_level = note_level
         self.state = "intro"
         self._set_buttons(None, None)
-        self._set_bar(0.0, C["accent"])
-        self._set_count("—", C["accent"], "")
-        self._set_phase("准备就绪", C["fg"])
+        self._set_bar(0.0, "accent")
+        self._set_count("—", "accent", "")
+        self._set_phase(self._t("ready"), "fg")
         self._set_sub("")
         self.set_highlight(())
         self._refresh_status()
@@ -969,33 +1591,33 @@ class DFUGuideApp(tk.Tk):
         self._show_product(self._verified_recovery[1] if self._verified_recovery else "")
 
         blocks = [(note, note_level)] if note else []
-        primary = ("重新检测", self._rescan)
+        primary = (self._t("btn_rescan"), self._rescan)
         secondary = None
         if self._has_recovery:
-            title, screen, color = "设备在恢复模式", "恢复模式", C["amber"]
+            title, screen, color = self._t("intro_recovery_title"), self._t("intro_recovery_screen"), "amber"
             if len(self._recovery_ports) > 1:
-                blocks.append(("检测到多台恢复模式设备。请只连接目标设备。", "warn"))
+                blocks.append((self._t("intro_multi_recovery"), "warn"))
             elif not self._recovery_ports:
-                blocks.append(("无法确认 USB 端口。请重新连接。", "warn"))
+                blocks.append((self._t("intro_no_port"), "warn"))
             else:
                 target = self._recovery_ports[0]
-                for step, timing in STEPS[:2]:
+                for step, timing in self._steps()[:2]:
                     blocks.append((f"{step} · {timing}", "step"))
-                blocks.append((SUPPORTED_TEXT, "dim"))
-                primary = ("开始两步引导", lambda: self.start_two_step(target))
+                blocks.append((self._t("supported_text"), "dim"))
+                primary = (self._t("btn_start_guide"), lambda: self.start_two_step(target))
         elif self.mode == "dfu":
-            title, screen, color = "设备已在 DFU", "DFU", C["green"]
-            primary = ("关闭", self._on_close)
+            title, screen, color = self._t("intro_dfu_title"), self._t("intro_dfu_screen"), "green"
+            primary = (self._t("btn_close"), self._on_close)
         elif self.mode == "normal":
-            title, screen, color = "设备在正常模式", "正常模式", C["accent"]
-            primary = ("进入恢复模式", self.start_auto_recovery)
-            blocks.append(("请解锁并信任此电脑。", "p"))
-            blocks.append((SUPPORTED_TEXT, "dim"))
+            title, screen, color = self._t("intro_normal_title"), self._t("intro_normal_screen"), "accent"
+            primary = (self._t("btn_enter_recovery"), self.start_auto_recovery)
+            blocks.append((self._t("intro_normal_hint"), "p"))
+            blocks.append((self._t("supported_text"), "dim"))
         else:
-            title, screen, color = "未检测到设备", "未连接", C["muted"]
-            blocks.append(("请用 USB 数据线连接设备。", "p"))
+            title, screen, color = self._t("intro_none_title"), self._t("intro_none_screen"), "muted"
+            blocks.append((self._t("intro_none_hint"), "p"))
             if self.mode == "unknown":
-                title = "暂时无法读取 USB 状态"
+                title = self._t("intro_unknown_title")
         self.title_lbl.config(text=title)
         self._set_info(blocks)
         self._set_screen(screen, color)
@@ -1012,14 +1634,14 @@ class DFUGuideApp(tk.Tk):
         self._auto_busy = True
         self._auto_wait_deadline = None
         self.state = "busy"
-        self.title_lbl.config(text="正在尝试进入恢复模式")
-        self._set_info([("请保持 USB 连接。", "p")])
+        self.title_lbl.config(text=self._t("auto_title"))
+        self._set_info([(self._t("auto_keep_usb"), "p")])
         self.set_highlight(())
-        self._set_screen("正在切换…", C["accent"])
-        self._set_phase("发送恢复模式指令", C["accent"])
+        self._set_screen(self._t("auto_screen"), "accent")
+        self._set_phase(self._t("auto_sending"), "accent")
         self._set_sub("")
-        self._set_count("…", C["accent"], "")
-        self._set_bar(0.2, C["accent"])
+        self._set_count("…", "accent", "")
+        self._set_bar(0.2, "accent")
         self._set_buttons(None, None)
         threading.Thread(target=self._auto_recovery_worker, args=(token,), daemon=True).start()
         self.after(80, lambda: self._auto_anim(token))
@@ -1059,11 +1681,11 @@ class DFUGuideApp(tk.Tk):
         if self._auto_wait_deadline is not None:
             remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
             secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
-            self._set_count(str(secs), C["accent"], "秒")
-            self._set_bar(1.0 - remaining / AUTO_RECOVERY_POLL_SECONDS, C["accent"])
-            self._set_sub(f"正在检测恢复模式    剩余约 {secs} 秒（最长 {AUTO_RECOVERY_POLL_SECONDS} 秒）")
+            self._set_count(str(secs), "accent", self._t("unit_sec"))
+            self._set_bar(1.0 - remaining / AUTO_RECOVERY_POLL_SECONDS, "accent")
+            self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
         else:
-            self._set_bar(0.45 + 0.35 * math.sin(time.monotonic() * 3.0), C["accent"])
+            self._set_bar(0.45 + 0.35 * math.sin(time.monotonic() * 3.0), "accent")
         self.after(80, lambda: self._auto_anim(token))
 
     def _handle_auto_event(self, event):
@@ -1073,11 +1695,11 @@ class DFUGuideApp(tk.Tk):
             return
         if kind == "auto_wait":
             self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
-            self._set_phase("等待设备进入恢复模式", C["accent"])
-            self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), C["accent"], "秒")
-            self._set_bar(0.0, C["accent"])
-            self._set_sub(f"正在检测恢复模式    剩余约 {AUTO_RECOVERY_POLL_SECONDS} 秒（最长 {AUTO_RECOVERY_POLL_SECONDS} 秒）")
-            self._set_buttons(None, ("取消", self.show_intro))
+            self._set_phase(self._t("auto_waiting"), "accent")
+            self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), "accent", self._t("unit_sec"))
+            self._set_bar(0.0, "accent")
+            self._set_sub(self._t("auto_wait_sub", secs=AUTO_RECOVERY_POLL_SECONDS, total=AUTO_RECOVERY_POLL_SECONDS))
+            self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             return
         if kind == "auto_ok":
             target, product, ecid = event[2:]
@@ -1085,23 +1707,23 @@ class DFUGuideApp(tk.Tk):
             self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
             if target in self._recovery_ports:
                 self.bell()
-                self.show_intro(note="已进入恢复模式。")
+                self.show_intro(note=self._t("auto_ok_note"))
             else:
-                self.show_intro(note="设备已离开恢复模式。", note_level="warn")
+                self.show_intro(note=self._t("auto_left_note"), note_level="warn")
             return
         status = event[2].partition(":")[0]
         notes = {
-            "runtime": "请安装 Apple 设备支持组件后重试。" if WINDOWS else "请安装 libimobiledevice-utils。",
-            "service": "无法连接设备服务。请重新连接 USB。",
-            "device": "无法确认 USB 设备。请重新连接。",
-            "multiple": "请只连接一台设备。",
-            "connect": "连接失败。请重新插拔 USB。",
-            "trust": "请解锁 iPhone 并信任此电脑。",
-            "model": "无法读取设备型号或标识。",
-            "unsupported": SUPPORTED_TEXT,
-            "rejected": "设备拒绝进入恢复模式。",
-            "timeout": "恢复模式请求超时。",
-            "unconfirmed": "未检测到这台设备进入恢复模式。",
+            "runtime": self._t("note_runtime_win" if WINDOWS else "note_runtime_linux"),
+            "service": self._t("note_service"),
+            "device": self._t("note_device"),
+            "multiple": self._t("note_multiple"),
+            "connect": self._t("note_connect"),
+            "trust": self._t("note_trust"),
+            "model": self._t("note_model"),
+            "unsupported": self._t("supported_text"),
+            "rejected": self._t("note_rejected"),
+            "timeout": self._t("note_timeout"),
+            "unconfirmed": self._t("note_unconfirmed"),
         }
         self.show_intro(note=notes.get(status, notes["service"]), note_level="warn")
 
@@ -1118,12 +1740,12 @@ class DFUGuideApp(tk.Tk):
         self._open_guide_socket(token)
         targets = _recovery_targets()
         if len(targets) > 1:
-            note = "检测到多台恢复模式设备。请只保留要引导的手机。"
+            note = self._t("start_multi_recovery")
         elif targets != [target]:
             self._check_guide_usb(token)
             if token != self._guide_token:  # DFU already appeared at the displayed port.
                 return
-            note = "设备已变化，请重试。"
+            note = self._t("start_changed")
         else:
             self._restart_note = ""
             exe = None if WINDOWS else shutil.which("irecovery")
@@ -1146,11 +1768,14 @@ class DFUGuideApp(tk.Tk):
                     ecid, chip, board = details
                     product = PRODUCT_BY_BOARD.get((chip, board))
             if not _supported_product(product or ""):
-                self.show_intro(note="无法确认兼容机型。" if not product else SUPPORTED_TEXT, note_level="warn")
+                self.show_intro(
+                    note=self._t("start_unknown_model") if not product else self._t("supported_text"),
+                    note_level="warn",
+                )
                 return
             if _probe_usb_port(target.port) != UsbReading("recovery", target.devnum):
                 self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
-                self.show_intro(note="设备已变化，请重试。", note_level="warn")
+                self.show_intro(note=self._t("start_changed"), note_level="warn")
                 return
             self._guide_ecid = ecid
             self._guide_preexisting_dfu = (
@@ -1159,7 +1784,7 @@ class DFUGuideApp(tk.Tk):
             )
             if WINDOWS:
                 try:
-                    self._guide_preexisting_usb_dfu = {d.instance for d in _windows_devices() if d.pid == PID_DFU}
+                    self._guide_preexisting_usb_dfu = {d.instance for d in _windows_devices() if _windows_is_dfu_device(d)}
                 except OSError:
                     self._guide_preexisting_usb_dfu = set()
             else:
@@ -1170,7 +1795,7 @@ class DFUGuideApp(tk.Tk):
             if ecid and (WINDOWS or exe):
                 self.after(RECOVERY_RESTART_MS, self._attempt_recovery_restart, token, exe, ecid)
             else:
-                self._restart_note = "本次未使用辅助重启。"
+                self._restart_note = self._t("restart_unused")
             self._guide_poll(token)
             return
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
@@ -1216,16 +1841,16 @@ class DFUGuideApp(tk.Tk):
             return
         actual = _read_recovery_ecid(self._guide_target)
         if actual != ecid and (not WINDOWS or actual is not None):
-            self._restart_note = "原恢复模式设备已变化，跳过辅助重启。"
+            self._restart_note = self._t("restart_changed")
             self._set_sub(self._restart_note)
             return
         elapsed_ms = (time.monotonic() - self._hold_started_at) * 1000
         remaining_ms = int(RECOVERY_RESTART_CUTOFF_MS - elapsed_ms)
         if remaining_ms <= 0:
-            self._restart_note = "已错过辅助重启时机，本次未发送。"
+            self._restart_note = self._t("restart_missed")
             return
-        self._restart_note = f"第 {elapsed_ms / 1000:.1f} 秒启动辅助重启。"
-        self._set_sub(f"{self._restart_note} 继续按住两键")
+        self._restart_note = self._t("restart_started", sec=elapsed_ms / 1000)
+        self._set_sub(self._t("keep_holding_both", note=self._restart_note))
         threading.Thread(
             target=self._recovery_helper_worker,
             args=(token, exe, ecid), daemon=True,
@@ -1275,8 +1900,8 @@ class DFUGuideApp(tk.Tk):
     def _expire_recovery_restart(self, token):
         if (token == self._guide_token and self._stop_recovery_restart()
                 and self.state == "hold_both" and self._recovery_left_at is None):
-            self._restart_note += " 辅助重启超时。"
-            self._set_sub(f"{self._restart_note} 继续按住两键")
+            self._restart_note += self._t("restart_timeout")
+            self._set_sub(self._t("keep_holding_both", note=self._restart_note))
 
     def _stop_recovery_restart(self):
         proc, self._restart_proc = self._restart_proc, None
@@ -1331,43 +1956,43 @@ class DFUGuideApp(tk.Tk):
                 and (removed or reading.mode == "none" or reenumerated)):
             self._recovery_left_at = time.monotonic() - self._hold_started_at
             self._stop_recovery_restart()
-            self._set_sub(f"约 {self._recovery_left_at:.1f} 秒检测到 USB 断连 · 继续按住两键")
+            self._set_sub(self._t("usb_disconnected_live", sec=self._recovery_left_at))
 
     def _two_phase(self, index):
-        steps = STEPS
+        steps = self._steps()
         if index == 0:
             self._run_phase(
-                title="两步引导",
+                title=self._t("guide_title"),
                 steps=steps,
                 index=0,
                 seconds=HOLD_BOTH_SECONDS,
-                action="同时按住侧边键和音量减",
-                sub="即使设备提前黑屏，也继续按住两键，等松键提示",
-                color=C["yellow"],
+                action=self._t("step_0_action"),
+                sub=self._t("hold_both_sub"),
+                color="yellow",
                 highlight=("side", "voldown"),
-                screen="按住两键",
+                screen=self._t("hold_both_screen"),
                 on_done=lambda: self._two_phase(1),
             )
         elif index == 1:
             self._stop_recovery_restart()
             self.bell()
             self._run_phase(
-                title="两步引导",
+                title=self._t("guide_title"),
                 steps=steps,
                 index=1,
                 seconds=HOLD_VOL_DOWN_SECONDS,
-                action="松开侧边键，继续按住音量减",
+                action=self._t("step_1_action"),
                 sub="",
-                color=C["green"],
+                color="green",
                 highlight=("voldown",),
-                screen="按住音量减",
+                screen=self._t("hold_voldown_screen"),
                 banner=True,
                 on_done=self._two_release,
             )
 
     def _two_release(self):
         self.bell()
-        self._result_phase("两步引导", STEPS, 2)
+        self._result_phase(self._t("guide_title"), self._steps(), 2)
 
     # ---------- 计时与结果 ----------
 
@@ -1383,10 +2008,9 @@ class DFUGuideApp(tk.Tk):
         self._set_screen(screen, color)
         self._set_phase(action, color, banner=banner)
         self._set_sub(sub)
-        unit = "秒"
-        self._set_count(str(seconds), color, unit)
+        self._set_count(str(seconds), color, self._t("unit_sec"))
         self._set_bar(0.0, color)
-        self._set_buttons(None, ("取消", self.show_intro))
+        self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
         started_at = time.monotonic()
         if index == 0:
             self._hold_started_at = started_at
@@ -1404,7 +2028,7 @@ class DFUGuideApp(tk.Tk):
                 if seq == self._seq:
                     on_done()
                 return
-            self._set_count(str(max(1, math.ceil(remaining))), color, unit)
+            self._set_count(str(max(1, math.ceil(remaining))), color, self._t("unit_sec"))
             self._set_bar(1.0 - remaining / seconds, color)
             self.after(50, tick)
 
@@ -1418,12 +2042,12 @@ class DFUGuideApp(tk.Tk):
         self.title_lbl.config(text=title)
         self._render_steps(steps, index)
         self.set_highlight(())
-        self._set_screen("识别中…", C["accent"])
-        self._set_phase("全部松开 · 继续检测 DFU", C["accent"])
+        self._set_screen(self._t("detect_screen"), "accent")
+        self._set_phase(self._t("detect_phase"), "accent")
         self._set_sub("")
-        self._set_count(str(RESULT_TIMEOUT_SECONDS), C["accent"], "秒")
-        self._set_bar(0.0, C["accent"])
-        self._set_buttons(None, ("取消", self.show_intro))
+        self._set_count(str(RESULT_TIMEOUT_SECONDS), "accent", self._t("unit_sec"))
+        self._set_bar(0.0, "accent")
+        self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
         deadline = time.monotonic() + RESULT_TIMEOUT_SECONDS
 
         def tick():
@@ -1435,10 +2059,10 @@ class DFUGuideApp(tk.Tk):
                 if seq == self._seq:
                     self._failure()
                 return
-            self._set_count(str(max(1, math.ceil(remaining))), C["accent"], "秒")
-            self._set_bar(1.0 - remaining / RESULT_TIMEOUT_SECONDS, C["accent"])
-            name, code, _ = MODE_INFO[self._guide_mode]
-            self._set_sub(f"当前状态：{name}  {code}    最长等待 {RESULT_TIMEOUT_SECONDS} 秒")
+            self._set_count(str(max(1, math.ceil(remaining))), "accent", self._t("unit_sec"))
+            self._set_bar(1.0 - remaining / RESULT_TIMEOUT_SECONDS, "accent")
+            name, code, _ = self._mode_info(self._guide_mode)
+            self._set_sub(self._t("detect_sub", name=name, code=code, total=RESULT_TIMEOUT_SECONDS))
             self.after(200, tick)
 
         tick()
@@ -1446,63 +2070,72 @@ class DFUGuideApp(tk.Tk):
     def _timing_notes(self):
         notes = [(self._restart_note, "dim")] if self._restart_note else []
         elapsed = self._recovery_left_at
-        notes.append((f"第 {elapsed:.1f} 秒检测到 USB 断连。" if elapsed is not None
-                      else "第一步未检测到 USB 断连。", "dim"))
+        notes.append((self._t("usb_disconnected_note", sec=elapsed) if elapsed is not None
+                      else self._t("usb_not_disconnected_note"), "dim"))
         return notes
+
+    def _render_success_view(self, notes):
+        self.title_lbl.config(text=self._t("success_title"))
+        self._set_info([
+            (self._t("success_ok"), "ok"),
+            ("", "p"),
+            (self._t("success_release"), "h"),
+        ] + list(notes))
+        self.set_highlight(())
+        self._set_screen(self._t("success_screen"), "green")
+        self._set_phase(self._t("success_title"), "green", banner=True)
+        self._set_sub(self._t("success_sub"))
+        self._set_count("OK", "green", "")
+        self._set_bar(1.0, "green")
+        self._set_buttons((self._t("btn_restart"), self.show_intro), None)
 
     def _success(self):
         notes = self._timing_notes() if self.state in ("hold_both", "hold_volume_down", "detect") else []
         if self.state == "hold_volume_down":
             elapsed = time.monotonic() - self._volume_started_at
-            notes.append((f"第 2 步开始后约 {elapsed:.1f} 秒检测到 DFU。", "dim"))
+            notes.append((self._t("dfu_timing_note", sec=elapsed), "dim"))
         self._stop_guide_watch()
         self._seq += 1
         self._auto_busy = False
         self.state = "done"
+        self._done_kind = "success"
+        self._done_notes = tuple(notes)
         self._guide_mode = "dfu"
         self._refresh_status()
-        self.title_lbl.config(text="成功进入 DFU")
-        self._set_info([
-            ("[OK] 设备已进入 DFU", "ok"),
-            ("", "p"),
-            ("可以松开所有按键了。", "h"),
-        ] + notes)
-        self.set_highlight(())
-        self._set_screen("DFU 模式", C["green"])
-        self._set_phase("成功进入 DFU", C["green"], banner=True)
-        self._set_sub("05ac:1227 · 可以松开所有按键")
-        self._set_count("OK", C["green"], "")
-        self._set_bar(1.0, C["green"])
-        self._set_buttons(("重新开始", self.show_intro), None)
+        self._render_success_view(notes)
         self.bell()
+
+    def _render_failure_view(self):
+        name, code, _ = self._mode_info(self._guide_mode)
+        self.title_lbl.config(text=self._t("fail_title", total=RESULT_TIMEOUT_SECONDS))
+        blocks = [
+            (self._t("fail_status", name=name, code=code), "bad"),
+            ("", "p"),
+        ]
+        blocks += self._timing_notes()
+        tip = {
+            "recovery": (self._t("fail_recovery_h"), self._t("fail_recovery_p")),
+            "normal": (self._t("fail_normal_h"), self._t("fail_normal_p")),
+            "kis": (self._t("fail_kis_h"), self._t("fail_kis_p")),
+        }.get(self._guide_mode, (self._t("fail_other_h"), self._t("fail_other_p")))
+        blocks += [(tip[0], "warn"), (tip[1], "p")]
+        self._set_info(blocks)
+        self.set_highlight(())
+        self._set_screen(self._t("fail_screen"), "red")
+        self._set_phase(self._t("fail_phase"), "red", banner=True)
+        self._set_sub(self._t("fail_sub", name=name, code=code))
+        self._set_count("—", "red", "")
+        self._set_bar(0.0, "red")
+        self._set_buttons((self._t("btn_restart"), self.show_intro), None)
 
     def _failure(self):
         self._stop_guide_watch()
         self._seq += 1
         self._auto_busy = False
         self.state = "done"
+        self._done_kind = "failure"
         self._refresh_status()
-        name, code, _ = MODE_INFO[self._guide_mode]
-        self.title_lbl.config(text=f"{RESULT_TIMEOUT_SECONDS} 秒内没检测到 DFU")
-        blocks = [
-            (f"当前状态：{name}  ({code})", "bad"),
-            ("", "p"),
-        ]
-        blocks += self._timing_notes()
-        tip = {
-            "recovery": ("停在恢复模式", "请按倒计时松键后重试。"),
-            "normal": ("回到正常模式", "请重新进入恢复模式。"),
-            "kis": ("检测到 Apple KIS (05ac:1881)", "设备可能已通过 KIS 通道进入 DFU，但未能由 Apple 驱动确认。请确认已安装最新版 Apple Mobile Device Support 或 Apple Devices 后重试。"),
-        }.get(self._guide_mode, ("未确认 DFU", "请检查数据线和 USB 端口；若设备保持黑屏，请确认已安装 Apple Mobile Device Support 并重试。"))
-        blocks += [(tip[0], "warn"), (tip[1], "p")]
-        self._set_info(blocks)
-        self.set_highlight(())
-        self._set_screen("未进入", C["red"])
-        self._set_phase("没检测到 DFU", C["red"], banner=True)
-        self._set_sub(f"当前：{name}  {code}")
-        self._set_count("—", C["red"], "")
-        self._set_bar(0.0, C["red"])
-        self._set_buttons(("重新开始", self.show_intro), None)
+        self._render_failure_view()
 
     # ---------- 退出 ----------
 

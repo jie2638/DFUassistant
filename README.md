@@ -23,8 +23,8 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 ## Windows DFU 检测说明
 
-- 除直接监听标准 DFU USB 设备（`05AC:1227`）外，Windows 版本同时订阅 `MobileDevice.dll` 的 DFU／恢复模式设备通知（`AMRestoreRegisterForDeviceNotifications`），按设备 ECID 精确匹配目标设备，支持通过 Apple KIS（`05AC:1881`）／Apple RSM 通道进入 DFU 的场景。
-- 恢复模式切换等待上限已延长至 20 秒并实时显示倒计时；若仅检测到 Apple KIS（`05AC:1881`）但未收到 Apple 驱动确认，将提示检查 Apple Mobile Device Support／Apple Devices 驱动状态。
+- 除标准 DFU USB 设备（`05AC:1227`）外，Windows 版本同时识别 `Apple KIS（05AC:1881）` 与子设备 `Apple RSM（KIS\VID_05AC&PID_0001）` 的父子设备链，并结合 `MobileDevice.dll` 通知确认 DFU，重开软件也能直接识别已处于 DFU 模式的设备。
+- 恢复模式切换等待上限为 20 秒并实时显示倒计时；界面支持简体中文 / English 切换以及浅色 / 深色 / 跟随系统主题切换（Windows 与 Linux 统一）。
 
 ## 构建与测试
 
