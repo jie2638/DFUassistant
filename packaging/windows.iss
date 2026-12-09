@@ -23,6 +23,7 @@ PrivilegesRequired=lowest
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+ChangesAssociations=yes
 UninstallDisplayIcon={app}\dfuassistant.ico
 VersionInfoVersion={#Version}.0
 VersionInfoDescription=DFUassistant Setup
@@ -38,8 +39,8 @@ Source: "dfuassistant.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant-header.png"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{group}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"
-Name: "{autodesktop}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"
+Name: "{group}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"; IconIndex: 0
+Name: "{autodesktop}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"; IconIndex: 0
 
 [Run]
 Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; Description: "Start DFUassistant"; Flags: nowait postinstall skipifsilent
