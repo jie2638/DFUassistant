@@ -82,7 +82,7 @@ def present_apple_devices():
                 continue
             pid = _apple_pid(instance.value)
             if pid:
-                port = _location_paths(api, handle, info) if pid in {"1227", "1280", "1281", "1282", "1283"} else ""
+                port = _location_paths(api, handle, info) if pid in {"1227", "1280", "1281", "1282", "1283", "1881"} else ""
                 devices.append(UsbDevice(pid, port, instance.value.upper(), info.DevInst))
         if c.get_last_error() != 259:  # ERROR_NO_MORE_ITEMS
             raise c.WinError(c.get_last_error())

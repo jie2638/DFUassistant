@@ -1,8 +1,10 @@
 ﻿"""Normal-mode recovery via the locally installed Apple USB runtime."""
 
 import ctypes as c
+import json
 import os
 from pathlib import Path
+import sys
 import threading
 
 UTF8 = 0x08000100
@@ -221,3 +223,128 @@ def _recovery_device(mobile, core, ecid):
             for device in devices:
                 release(device)
             devices.clear()
+
+
+def watch_restore_devices():
+    """Stream DFU and Recovery notifications from MobileDevice.dll as JSON lines."""
+    result = _load_runtime(_watch_restore_devices)
+    if result is None:
+        print(json.dumps({"event": "unavailable"}), flush=True)
+        return 1
+    return 0
+
+
+def _optional_bind(dll, name, restype, *argtypes):
+    try:
+        return bind(dll, name, restype, *argtypes)
+    except AttributeError:
+        return None
+
+
+def _watch_restore_devices(mobile, core):
+    global _restore_callbacks
+    ptr = c.c_void_p
+    register = bind(mobile, "AMRestoreRegisterForDeviceNotifications", c.c_uint32,
+                    RestoreCallback, RestoreCallback, RestoreCallback, RestoreCallback, c.c_uint32, ptr)
+    get_dfu_ecid = bind(mobile, "AMDFUModeDeviceGetECID", c.c_uint64, ptr)
+    get_dfu_chip = _optional_bind(mobile, "AMDFUModeDeviceGetChipID", c.c_uint32, ptr)
+    get_dfu_board = _optional_bind(mobile, "AMDFUModeDeviceGetBoardID", c.c_uint32, ptr)
+    get_dfu_loc = _optional_bind(mobile, "AMDFUModeDeviceGetLocationID", c.c_uint32, ptr)
+    get_dfu_pid = _optional_bind(mobile, "AMDFUModeDeviceGetProductID", c.c_uint32, ptr)
+    get_rec_ecid = bind(mobile, "AMRecoveryModeDeviceGetECID", c.c_uint64, ptr)
+    get_rec_chip = _optional_bind(mobile, "AMRecoveryModeDeviceGetChipID", c.c_uint32, ptr)
+    get_rec_board = _optional_bind(mobile, "AMRecoveryModeDeviceGetBoardID", c.c_uint32, ptr)
+    get_rec_loc = _optional_bind(mobile, "AMRecoveryModeDeviceGetLocationID", c.c_uint32, ptr)
+    run_loop = bind(core, "CFRunLoopRunInMode", c.c_int32, ptr, c.c_double, c.c_bool)
+    default_mode = ptr.in_dll(core, "kCFRunLoopDefaultMode")
+    retain = bind(core, "CFRetain", ptr, ptr)
+    release = bind(core, "CFRelease", None, ptr)
+
+    dfu_devices = {}
+    rec_devices = {}
+    lock = threading.Lock()
+    stop = threading.Event()
+
+    def emit(payload):
+        try:
+            print(json.dumps(payload), flush=True)
+        except OSError:
+            stop.set()
+
+    @RestoreCallback
+    def dfu_connected(device, _context):
+        if not device:
+            return
+        with lock:
+            if device in dfu_devices:
+                return
+            retain(device)
+            info = {
+                "ecid": int(get_dfu_ecid(device)),
+                "chip": int(get_dfu_chip(device)) if get_dfu_chip else 0,
+                "board": int(get_dfu_board(device)) if get_dfu_board else 0,
+                "location": int(get_dfu_loc(device)) if get_dfu_loc else 0,
+                "pid": int(get_dfu_pid(device)) if get_dfu_pid else 0x1227,
+            }
+            dfu_devices[device] = info
+        emit({"event": "dfu_add", **info})
+
+    @RestoreCallback
+    def dfu_disconnected(device, _context):
+        with lock:
+            info = dfu_devices.pop(device, None)
+            if info is not None:
+                release(device)
+        if info is not None:
+            emit({"event": "dfu_remove", "ecid": info["ecid"], "location": info["location"]})
+
+    @RestoreCallback
+    def rec_connected(device, _context):
+        if not device:
+            return
+        with lock:
+            if device in rec_devices:
+                return
+            retain(device)
+            info = {
+                "ecid": int(get_rec_ecid(device)),
+                "chip": int(get_rec_chip(device)) if get_rec_chip else 0,
+                "board": int(get_rec_board(device)) if get_rec_board else 0,
+                "location": int(get_rec_loc(device)) if get_rec_loc else 0,
+            }
+            rec_devices[device] = info
+        emit({"event": "recovery_add", **info})
+
+    @RestoreCallback
+    def rec_disconnected(device, _context):
+        with lock:
+            info = rec_devices.pop(device, None)
+            if info is not None:
+                release(device)
+        if info is not None:
+            emit({"event": "recovery_remove", "ecid": info["ecid"], "location": info["location"]})
+
+    _restore_callbacks = (dfu_connected, rec_connected, dfu_disconnected, rec_disconnected)
+    if register(dfu_connected, rec_connected, dfu_disconnected, rec_disconnected, 0, None):
+        return None
+
+    def watch_stdin():
+        try:
+            while sys.stdin.read(1):
+                pass
+        except OSError:
+            pass
+        stop.set()
+
+    threading.Thread(target=watch_stdin, daemon=True).start()
+    emit({"event": "ready"})
+    try:
+        while not stop.is_set():
+            run_loop(default_mode, 0.1, False)
+    finally:
+        with lock:
+            for device in list(dfu_devices) + list(rec_devices):
+                release(device)
+            dfu_devices.clear()
+            rec_devices.clear()
+    return True

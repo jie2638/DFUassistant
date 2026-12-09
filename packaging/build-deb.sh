@@ -19,7 +19,10 @@ Description: USB device status and guided DFU entry
  Desktop assistant for recovery and DFU mode with key diagrams and timers.
 EOF
 install -Dm644 "$root/dfu_guide.py" "$stage/usr/share/dfuassistant/dfu_guide.py"
+install -Dm644 "$root/packaging/dfuassistant.png" "$stage/usr/share/dfuassistant/dfuassistant.png"
+install -Dm644 "$root/packaging/dfuassistant-header.png" "$stage/usr/share/dfuassistant/dfuassistant-header.png"
 install -Dm644 "$root/packaging/dfuassistant.desktop" "$stage/usr/share/applications/dfuassistant.desktop"
+install -Dm644 "$root/packaging/dfuassistant.png" "$stage/usr/share/icons/hicolor/256x256/apps/dfuassistant.png"
 install -Dm644 "$root/packaging/dfuassistant.svg" "$stage/usr/share/icons/hicolor/scalable/apps/dfuassistant.svg"
 install -Dm644 "$root/README.md" "$stage/usr/share/doc/dfuassistant/README.md"
 mkdir -p "$stage/usr/bin"

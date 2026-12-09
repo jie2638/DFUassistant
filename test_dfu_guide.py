@@ -419,6 +419,31 @@ class GuideFlowTests(unittest.TestCase):
         self.assertEqual(self.app.bells, 1)
         self.assertEqual(self.app.state, "hold_volume_down")
 
+    def test_windows_kis_dfu_confirmed_by_mobiledevice_ecid(self):
+        with (patch.object(guide, "WINDOWS", True),
+              patch.object(guide, "_read_recovery_ecid", return_value=0xABCD1234),
+              patch.object(guide, "_win_restore_dfu_devices", return_value=()) as dfu_watch,
+              patch.object(guide, "_windows_helper_command", return_value=["noop"]),
+              patch.object(guide.subprocess, "Popen", side_effect=OSError)):
+            self.start()
+            self.app.advance_to(3.0)
+            self.read.return_value = guide.UsbReading("none")
+            self.app.advance_to(5.1)
+            self.assertEqual(self.app.state, "hold_volume_down")
+            # Unrelated DFU device with different ECID must not trigger success.
+            self.read.return_value = guide.UsbReading("kis", 7)
+            dfu_watch.return_value = ({"event": "dfu_add", "ecid": 0x99999999, "location": 1},)
+            self.app.advance_to(8.0)
+            self.assertEqual(self.app.state, "hold_volume_down")
+            # Matching ECID from MobileDevice.dll confirms DFU even over KIS (05ac:1881).
+            dfu_watch.return_value = ({"event": "dfu_add", "ecid": 0xABCD1234, "location": 2},)
+            self.app.advance_to(8.2)
+            self.assert_success()
+
+    def test_window_and_header_logo_assets_load(self):
+        self.assertIsNotNone(self.app._icon_image)
+        self.assertIsNotNone(self.app._header_logo)
+
 
 if __name__ == "__main__":
     unittest.main()

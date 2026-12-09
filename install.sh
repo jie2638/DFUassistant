@@ -14,6 +14,15 @@ fi
 mkdir -p "$DATA" "$BIN" "$APPS"
 install -m 0644 "$HERE/dfu_guide.py" "$DATA/dfu_guide.py"
 install -m 0755 "$HERE/dfu-guide" "$DATA/dfu-guide"
+if [ -f "$HERE/packaging/dfuassistant.png" ]; then
+    ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
+    mkdir -p "$ICONS"
+    install -m 0644 "$HERE/packaging/dfuassistant.png" "$DATA/dfuassistant.png"
+    install -m 0644 "$HERE/packaging/dfuassistant.png" "$ICONS/dfuassistant.png"
+fi
+if [ -f "$HERE/packaging/dfuassistant-header.png" ]; then
+    install -m 0644 "$HERE/packaging/dfuassistant-header.png" "$DATA/dfuassistant-header.png"
+fi
 
 cat > "$BIN/dfu-guide" <<EOF
 #!/usr/bin/env bash
@@ -27,6 +36,7 @@ Type=Application
 Name=DFU 引导助手
 Comment=iPhone DFU 图文引导
 Exec="$DATA/dfu-guide"
+Icon=dfuassistant
 Terminal=false
 Categories=Utility;
 EOF

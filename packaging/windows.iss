@@ -23,7 +23,7 @@ PrivilegesRequired=lowest
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayIcon={app}\runtime\pythonw.exe
+UninstallDisplayIcon={app}\dfuassistant.ico
 VersionInfoVersion={#Version}.0
 VersionInfoDescription=DFUassistant Setup
 
@@ -34,6 +34,8 @@ Source: "..\win_usb.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\win_recovery.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dfuassistant.png"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dfuassistant-header.png"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"

@@ -1,3 +1,7 @@
+<p>
+  <img src="packaging/dfuassistant.png" width="72" alt="DFUassistant Logo">
+</p>
+
 # DFUassistant
 
 USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或抹除设备。
@@ -6,8 +10,8 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 | 平台 | 安装 |
 | --- | --- |
-| Debian / Ubuntu | `sudo apt install ./dfuassistant_1.1.0-1_all.deb` |
-| Windows 10 / 11 x64 | 运行 `DFUassistant-1.1.1-win-x64-setup.exe`。需要本机安装 Apple Mobile Device Support x64。 |
+| Debian / Ubuntu | `sudo apt install ./dfuassistant_1.2.0-1_all.deb` |
+| Windows 10 / 11 x64 | 运行 `DFUassistant-1.2.0-win-x64-setup.exe`。需要本机安装 Apple Mobile Device Support x64。 |
 
 1. 用数据线连接一台 iPhone。解锁后信任此电脑。
 2. 点击「进入恢复模式」。已在恢复模式可直接开始引导。
@@ -17,13 +21,10 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 恢复模式机型识别使用 [libirecovery 设备表](https://github.com/libimobiledevice/libirecovery/blob/1.3.1/src/libirecovery.c)。
 
-## 已知问题
+## Windows DFU 检测说明
 
-- **Windows DFU 识别**。iPhone X 实测可进入恢复模式。引导第一步约第 3 秒黑屏，第二步结束后仍保持黑屏。第三方工具显示设备处于 DFU，助手仍可能提示失败。
-- **USB 诊断**。复现时 Windows 识别到 Apple KIS（`05AC:1881`）和 Apple RSM。助手使用 `05AC:1227` 确认标准 DFU，目前尚无法根据 KIS 设备记录确认 DFU。
-- **恢复模式等待**。未发布的 Windows v1.1.3 测试版将等待上限从 15 秒延长到 18 秒，并改进了未能确认 DFU 时的提示。DFU 漏检仍待修复。
-
-Linux 已在同一台 iPhone X 上实测进入 DFU。
+- 除直接监听标准 DFU USB 设备（`05AC:1227`）外，Windows 版本同时订阅 `MobileDevice.dll` 的 DFU／恢复模式设备通知（`AMRestoreRegisterForDeviceNotifications`），按设备 ECID 精确匹配目标设备，支持通过 Apple KIS（`05AC:1881`）／Apple RSM 通道进入 DFU 的场景。
+- 恢复模式切换等待上限已延长至 18 秒；若仅检测到 Apple KIS（`05AC:1881`）但未收到 Apple 驱动确认，将提示检查 Apple Mobile Device Support／Apple Devices 驱动状态。
 
 ## 构建与测试
 

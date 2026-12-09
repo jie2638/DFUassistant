@@ -26,9 +26,15 @@ NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 APPLE_VID = "05ac"
 PID_DFU = "1227"
+PID_KIS = "1881"
 RECOVERY_PIDS = {"1280", "1281", "1282", "1283"}
 NORMAL_PIDS = tuple(f"{pid:04x}" for pid in range(0x1290, 0x12b0))
-USB_MODES = {PID_DFU: "dfu", **dict.fromkeys(RECOVERY_PIDS, "recovery"), **dict.fromkeys(NORMAL_PIDS, "normal")}
+USB_MODES = {
+    PID_DFU: "dfu",
+    **dict.fromkeys(RECOVERY_PIDS, "recovery"),
+    **dict.fromkeys(NORMAL_PIDS, "normal"),
+    PID_KIS: "kis",
+}
 USB_ROOT = Path("/sys/bus/usb/devices")
 USB_PORT = re.compile(r"\d+-\d+(?:\.\d+)*")
 # Linux netlink.h; Python does not always expose this protocol constant.
@@ -41,7 +47,7 @@ RECOVERY_RESTART_MS = 2500
 RECOVERY_RESTART_CUTOFF_MS = 4250
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
-AUTO_RECOVERY_POLL_SECONDS = 15
+AUTO_RECOVERY_POLL_SECONDS = 18
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 C = {
@@ -64,6 +70,7 @@ MODE_INFO = {
     "dfu": ("DFU", "05ac:1227", C["green"]),
     "recovery": ("恢复模式", "USB", C["amber"]),
     "normal": ("正常模式", "USB", C["accent"]),
+    "kis": ("Apple KIS", "05ac:1881", C["amber"]),
     "none": ("未检测到", "—", C["muted"]),
     "unknown": ("USB 状态暂不可读", "—", C["muted"]),
     "other": ("其他 USB 模式", "—", C["muted"]),
@@ -113,6 +120,125 @@ class GuideTarget(NamedTuple):
 def _windows_devices():
     from win_usb import present_apple_devices
     return present_apple_devices()
+
+
+class _WindowsRestoreWatcher:
+    """Background bridge to MobileDevice.dll DFU/Recovery notifications on Windows."""
+
+    def __init__(self):
+        self._lock = threading.Lock()
+        self._dfu = {}
+        self._recovery = {}
+        self._proc = None
+        self._stopped = False
+
+    def start(self):
+        if not WINDOWS:
+            return
+        with self._lock:
+            if self._proc is not None or self._stopped:
+                return
+            try:
+                proc = subprocess.Popen(
+                    _windows_helper_command("--watch-restore"),
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                    text=True, errors="replace", creationflags=NO_CONSOLE,
+                )
+            except OSError:
+                self._stopped = True
+                return
+            self._proc = proc
+        threading.Thread(target=self._reader, args=(proc,), daemon=True).start()
+
+    def _reader(self, proc):
+        try:
+            assert proc.stdout is not None
+            for raw in proc.stdout:
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    msg = json.loads(line)
+                except ValueError:
+                    continue
+                event = msg.get("event")
+                if event == "unavailable":
+                    break
+                key = (msg.get("ecid", 0), msg.get("location", 0))
+                with self._lock:
+                    if event == "dfu_add":
+                        self._dfu[key] = msg
+                    elif event == "dfu_remove":
+                        self._dfu.pop(key, None)
+                    elif event == "recovery_add":
+                        self._recovery[key] = msg
+                    elif event == "recovery_remove":
+                        self._recovery.pop(key, None)
+        except OSError:
+            pass
+        finally:
+            with self._lock:
+                if self._proc is proc:
+                    self._proc = None
+                    self._dfu.clear()
+                    self._recovery.clear()
+            try:
+                proc.wait(timeout=0.5)
+            except (OSError, subprocess.SubprocessError):
+                pass
+
+    def dfu_devices(self):
+        with self._lock:
+            return tuple(self._dfu.values())
+
+    def recovery_devices(self):
+        with self._lock:
+            return tuple(self._recovery.values())
+
+    def stop(self):
+        with self._lock:
+            self._stopped = True
+            proc, self._proc = self._proc, None
+            self._dfu.clear()
+            self._recovery.clear()
+        if proc is None:
+            return
+        try:
+            if proc.stdin:
+                proc.stdin.close()
+        except OSError:
+            pass
+        try:
+            proc.terminate()
+        except OSError:
+            pass
+        threading.Thread(target=proc.wait, daemon=True).start()
+
+
+_win_restore_watcher = None
+
+
+def _win_restore_dfu_devices():
+    watcher = _win_restore_watcher
+    return watcher.dfu_devices() if watcher is not None else ()
+
+
+def _win_restore_recovery_devices():
+    watcher = _win_restore_watcher
+    return watcher.recovery_devices() if watcher is not None else ()
+
+
+def _windows_target_dfu(ecid, preexisting, reading):
+    if not WINDOWS:
+        return False
+    dfu_devices = _win_restore_dfu_devices()
+    if not dfu_devices:
+        return False
+    if ecid is not None:
+        return any(dev.get("ecid") == ecid for dev in dfu_devices)
+    new_devices = [dev for dev in dfu_devices
+                   if (dev.get("ecid"), dev.get("location")) not in preexisting]
+    return bool(new_devices) and reading.mode in ("none", "kis", "other")
 
 
 def _probe_usb_port(port):
@@ -310,6 +436,8 @@ def _read_global_status():
         except OSError:
             return "unknown", False, ()
         pids = {d.pid for d in devices}
+        if _win_restore_dfu_devices():
+            pids.add(PID_DFU)
         return _mode_from_pids(pids), bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
     pids = _detected_pids()
     has_recovery = bool(RECOVERY_PIDS.intersection(pids))
@@ -381,9 +509,13 @@ def _find_recovery_target(ecid, previous):
             continue
         actual = _read_recovery_ecid(target)
         if actual is None and WINDOWS and len(targets) == 1:
-            details = _windows_recovery_details()
-            if details and _recovery_targets() == [target]:
-                actual = details[0]
+            watched = _win_restore_recovery_devices()
+            if len(watched) == 1 and watched[0].get("ecid"):
+                actual = watched[0]["ecid"]
+            else:
+                details = _windows_recovery_details()
+                if details and _recovery_targets() == [target]:
+                    actual = details[0]
         if actual == ecid:
             return target
     return None
@@ -397,6 +529,15 @@ def rounded_rect(canvas, x0, y0, x1, y1, r, **kwargs):
         x0, y1, x0, y1 - r, x0, y0 + r, x0, y0,
     ]
     return canvas.create_polygon(points, smooth=True, **kwargs)
+
+
+def _asset_path(name):
+    base = Path(__file__).resolve().parent
+    for folder in (base, base / "packaging"):
+        candidate = folder / name
+        if candidate.is_file():
+            return candidate
+    return None
 
 
 class DFUGuideApp(tk.Tk):
@@ -416,6 +557,8 @@ class DFUGuideApp(tk.Tk):
         self._seq = 0
         self._guide_token = 0
         self._guide_target = None
+        self._guide_ecid = None
+        self._guide_preexisting_dfu = set()
         self._guide_socket = None
         self._guide_mode = "unknown"
         self._verified_recovery = None
@@ -434,7 +577,10 @@ class DFUGuideApp(tk.Tk):
         self._phone_buttons = {}
         self._phone_labels = {}
         self._screen_text = None
+        self._icon_image = None
+        self._header_logo = None
 
+        self._apply_window_icon()
         self._build_ui()
         self._start_detector()
         self.after(100, self._drain_events)
@@ -442,6 +588,22 @@ class DFUGuideApp(tk.Tk):
         self.show_intro()
 
     # ---------- 外观 ----------
+
+    def _apply_window_icon(self):
+        if WINDOWS:
+            ico = _asset_path("dfuassistant.ico")
+            if ico is not None:
+                try:
+                    self.iconbitmap(default=str(ico))
+                except tk.TclError:
+                    pass
+        png = _asset_path("dfuassistant.png")
+        if png is not None:
+            try:
+                self._icon_image = tk.PhotoImage(file=str(png))
+                self.iconphoto(True, self._icon_image)
+            except tk.TclError:
+                self._icon_image = None
 
     def _pick_family(self):
         installed = set(tkfont.families(self))
@@ -464,9 +626,16 @@ class DFUGuideApp(tk.Tk):
     def _build_ui(self):
         header = tk.Frame(self, bg=C["bg"])
         header.pack(fill="x", padx=26, pady=(18, 6))
+        logo_path = _asset_path("dfuassistant-header.png")
+        if logo_path is not None:
+            try:
+                self._header_logo = tk.PhotoImage(file=str(logo_path))
+                tk.Label(header, image=self._header_logo, bg=C["bg"], bd=0).pack(side="left", padx=(0, 10))
+            except tk.TclError:
+                self._header_logo = None
         tk.Label(header, text="DFU 引导助手", bg=C["bg"], fg=C["fg"],
                  font=(self.family, 19, "bold")).pack(side="left")
-        tk.Label(header, text="适配多种 iPhone、iPad 与 iPod touch", bg=C["bg"],
+        tk.Label(header, text="支持 iPhone 8／X 至 17 系列、Air 与 SE（第 2、3 代）", bg=C["bg"],
                  fg=C["muted"], font=(self.family, 10)).pack(side="left", padx=(14, 0), pady=(7, 0))
 
         status_box = tk.Frame(header, bg=C["bg"])
@@ -624,6 +793,10 @@ class DFUGuideApp(tk.Tk):
     # ---------- 状态检测 ----------
 
     def _start_detector(self):
+        global _win_restore_watcher
+        if WINDOWS:
+            _win_restore_watcher = _WindowsRestoreWatcher()
+            _win_restore_watcher.start()
         threading.Thread(target=self._detector_loop, daemon=True).start()
 
     def _detector_loop(self):
@@ -934,6 +1107,11 @@ class DFUGuideApp(tk.Tk):
                 info = _query_recovery_info(exe, ecid)
                 product = info.get("producttype") or info.get("product")
             if WINDOWS and not product:
+                watched = _win_restore_recovery_devices()
+                if len(watched) == 1 and (ecid is None or ecid == watched[0].get("ecid")):
+                    ecid = watched[0].get("ecid") or ecid
+                    product = PRODUCT_BY_BOARD.get((watched[0].get("chip"), watched[0].get("board")))
+            if WINDOWS and not product:
                 details = _windows_recovery_details()
                 if details and (ecid is None or ecid == details[0]):
                     ecid, chip, board = details
@@ -945,6 +1123,11 @@ class DFUGuideApp(tk.Tk):
                 self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
                 self.show_intro(note="设备已变化，请重试。", note_level="warn")
                 return
+            self._guide_ecid = ecid
+            self._guide_preexisting_dfu = (
+                {(d.get("ecid"), d.get("location")) for d in _win_restore_dfu_devices()}
+                if WINDOWS else set()
+            )
             self._show_product(product)
             self._two_phase(0)
             self._refresh_status()
@@ -984,6 +1167,8 @@ class DFUGuideApp(tk.Tk):
         if self._guide_target is not None:
             self._guide_token += 1
             self._guide_target = None
+            self._guide_ecid = None
+            self._guide_preexisting_dfu = set()
             self._close_guide_socket()
 
     def _attempt_recovery_restart(self, token, exe, ecid):
@@ -1096,7 +1281,8 @@ class DFUGuideApp(tk.Tk):
                     removed |= event == "remove"
                     dfu_event |= event == "dfu"
         reading = _probe_usb_port(target.port)
-        if dfu_event or reading.mode == "dfu":
+        if dfu_event or reading.mode == "dfu" or _windows_target_dfu(
+                self._guide_ecid, self._guide_preexisting_dfu, reading):
             self._success()
             return
         if reading.mode != self._guide_mode:
@@ -1268,7 +1454,8 @@ class DFUGuideApp(tk.Tk):
         tip = {
             "recovery": ("停在恢复模式", "请按倒计时松键后重试。"),
             "normal": ("回到正常模式", "请重新进入恢复模式。"),
-        }.get(self._guide_mode, ("未确认 DFU", "请检查数据线和 USB 端口。"))
+            "kis": ("检测到 Apple KIS (05ac:1881)", "设备可能已通过 KIS 通道进入 DFU，但未能由 Apple 驱动确认。请确认已安装最新版 Apple Mobile Device Support 或 Apple Devices 后重试。"),
+        }.get(self._guide_mode, ("未确认 DFU", "请检查数据线和 USB 端口；若设备保持黑屏，请确认已安装 Apple Mobile Device Support 并重试。"))
         blocks += [(tip[0], "warn"), (tip[1], "p")]
         self._set_info(blocks)
         self.set_highlight(())
@@ -1282,11 +1469,15 @@ class DFUGuideApp(tk.Tk):
     # ---------- 退出 ----------
 
     def _on_close(self):
+        global _win_restore_watcher
         self._closing = True
         self._auto_token += 1
         self._stop_guide_watch()
         self._seq += 1
         self._auto_busy = False
+        watcher, _win_restore_watcher = _win_restore_watcher, None
+        if watcher is not None:
+            watcher.stop()
         self.destroy()
 
 
@@ -1301,6 +1492,9 @@ def main():
             from win_recovery import recovery_device
             print(json.dumps(recovery_device()))
             return 0
+        if args == ["--watch-restore"]:
+            from win_recovery import watch_restore_devices
+            return watch_restore_devices()
         if len(args) == 2 and args[0] == "--restart-recovery" and args[1].isascii() and args[1].isdecimal():
             from win_recovery import recovery_device
             return 0 if recovery_device(int(args[1])) is True else 1

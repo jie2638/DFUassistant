@@ -39,6 +39,23 @@ class WindowsUsbTests(unittest.TestCase):
             self.assertEqual(guide._read_global_status(), ("unknown", False, ()))
             self.assertEqual(guide._probe_usb_port("USBROOT(0)#USB(2)").mode, "unknown")
 
+    def test_kis_port_is_reported_and_mobiledevice_confirms_dfu(self):
+        kis = UsbDevice("1881", "USBROOT(0)#USB(2)", r"USB\VID_05AC&PID_1881\KIS", 7)
+        with patch.object(guide, "_windows_devices", return_value=(kis,)):
+            with patch.object(guide, "_win_restore_dfu_devices", return_value=()):
+                self.assertEqual(guide._read_global_status(), ("kis", False, ()))
+                self.assertEqual(guide._probe_usb_port(kis.port), guide.UsbReading("kis", 7))
+                self.assertFalse(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7)))
+            dfu_info = ({"event": "dfu_add", "ecid": 0xABCD, "location": 0x14200000, "pid": 0x1227},)
+            with patch.object(guide, "_win_restore_dfu_devices", return_value=dfu_info):
+                self.assertEqual(guide._read_global_status(), ("dfu", False, ()))
+                self.assertTrue(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7)))
+                self.assertFalse(guide._windows_target_dfu(0x9999, set(), guide.UsbReading("kis", 7)))
+                self.assertFalse(guide._windows_target_dfu(
+                    None, {(0xABCD, 0x14200000)}, guide.UsbReading("kis", 7)))
+                self.assertTrue(guide._windows_target_dfu(None, set(), guide.UsbReading("kis", 7)))
+                self.assertFalse(guide._windows_target_dfu(None, set(), guide.UsbReading("recovery", 4)))
+
     @unittest.skipUnless(sys.platform == "win32", "Windows SetupAPI")
     def test_native_enumeration_smoke(self):
         self.assertIsInstance(present_apple_devices(), tuple)
