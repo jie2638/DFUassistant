@@ -241,17 +241,26 @@ def _optional_bind(dll, name, restype, *argtypes):
         return None
 
 
+def _safe_int(fn, device, default=0):
+    if fn is None:
+        return default
+    try:
+        return int(fn(device))
+    except (OSError, ValueError, TypeError):
+        return default
+
+
 def _watch_restore_devices(mobile, core):
     global _restore_callbacks
     ptr = c.c_void_p
     register = bind(mobile, "AMRestoreRegisterForDeviceNotifications", c.c_uint32,
                     RestoreCallback, RestoreCallback, RestoreCallback, RestoreCallback, c.c_uint32, ptr)
-    get_dfu_ecid = bind(mobile, "AMDFUModeDeviceGetECID", c.c_uint64, ptr)
+    get_dfu_ecid = _optional_bind(mobile, "AMDFUModeDeviceGetECID", c.c_uint64, ptr)
     get_dfu_chip = _optional_bind(mobile, "AMDFUModeDeviceGetChipID", c.c_uint32, ptr)
     get_dfu_board = _optional_bind(mobile, "AMDFUModeDeviceGetBoardID", c.c_uint32, ptr)
     get_dfu_loc = _optional_bind(mobile, "AMDFUModeDeviceGetLocationID", c.c_uint32, ptr)
     get_dfu_pid = _optional_bind(mobile, "AMDFUModeDeviceGetProductID", c.c_uint32, ptr)
-    get_rec_ecid = bind(mobile, "AMRecoveryModeDeviceGetECID", c.c_uint64, ptr)
+    get_rec_ecid = _optional_bind(mobile, "AMRecoveryModeDeviceGetECID", c.c_uint64, ptr)
     get_rec_chip = _optional_bind(mobile, "AMRecoveryModeDeviceGetChipID", c.c_uint32, ptr)
     get_rec_board = _optional_bind(mobile, "AMRecoveryModeDeviceGetBoardID", c.c_uint32, ptr)
     get_rec_loc = _optional_bind(mobile, "AMRecoveryModeDeviceGetLocationID", c.c_uint32, ptr)
@@ -280,11 +289,11 @@ def _watch_restore_devices(mobile, core):
                 return
             retain(device)
             info = {
-                "ecid": int(get_dfu_ecid(device)),
-                "chip": int(get_dfu_chip(device)) if get_dfu_chip else 0,
-                "board": int(get_dfu_board(device)) if get_dfu_board else 0,
-                "location": int(get_dfu_loc(device)) if get_dfu_loc else 0,
-                "pid": int(get_dfu_pid(device)) if get_dfu_pid else 0x1227,
+                "ecid": _safe_int(get_dfu_ecid, device),
+                "chip": _safe_int(get_dfu_chip, device),
+                "board": _safe_int(get_dfu_board, device),
+                "location": _safe_int(get_dfu_loc, device),
+                "pid": _safe_int(get_dfu_pid, device, 0x1227),
             }
             dfu_devices[device] = info
         emit({"event": "dfu_add", **info})
@@ -307,10 +316,10 @@ def _watch_restore_devices(mobile, core):
                 return
             retain(device)
             info = {
-                "ecid": int(get_rec_ecid(device)),
-                "chip": int(get_rec_chip(device)) if get_rec_chip else 0,
-                "board": int(get_rec_board(device)) if get_rec_board else 0,
-                "location": int(get_rec_loc(device)) if get_rec_loc else 0,
+                "ecid": _safe_int(get_rec_ecid, device),
+                "chip": _safe_int(get_rec_chip, device),
+                "board": _safe_int(get_rec_board, device),
+                "location": _safe_int(get_rec_loc, device),
             }
             rec_devices[device] = info
         emit({"event": "recovery_add", **info})

@@ -55,6 +55,18 @@ class WindowsUsbTests(unittest.TestCase):
                     None, {(0xABCD, 0x14200000)}, guide.UsbReading("kis", 7)))
                 self.assertTrue(guide._windows_target_dfu(None, set(), guide.UsbReading("kis", 7)))
                 self.assertFalse(guide._windows_target_dfu(None, set(), guide.UsbReading("recovery", 4)))
+            # MobileDevice DFU with ecid=0 (e.g. KIS handle without ECID) confirms when port left recovery.
+            zero_ecid_dfu = ({"event": "dfu_add", "ecid": 0, "location": 0x14200000, "pid": 0x1227},)
+            with patch.object(guide, "_win_restore_dfu_devices", return_value=zero_ecid_dfu):
+                self.assertTrue(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7)))
+                self.assertFalse(guide._windows_target_dfu(0xABCD, {(0, 0x14200000)}, guide.UsbReading("kis", 7)))
+        # Newly appeared 05AC:1227 on a different/companion port confirms DFU when target port turned to KIS.
+        new_dfu = UsbDevice("1227", "USBROOT(0)#USB(9)", r"USB\VID_05AC&PID_1227\ECID_0000ABCD", 8)
+        with (patch.object(guide, "_windows_devices", return_value=(kis, new_dfu)),
+              patch.object(guide, "_win_restore_dfu_devices", return_value=())):
+            self.assertTrue(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7), set()))
+            self.assertFalse(guide._windows_target_dfu(0xABCD, set(), guide.UsbReading("kis", 7), {new_dfu.instance}))
+            self.assertFalse(guide._windows_target_dfu(0x9999, set(), guide.UsbReading("kis", 7), set()))
 
     @unittest.skipUnless(sys.platform == "win32", "Windows SetupAPI")
     def test_native_enumeration_smoke(self):

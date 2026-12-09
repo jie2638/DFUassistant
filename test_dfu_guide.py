@@ -444,6 +444,21 @@ class GuideFlowTests(unittest.TestCase):
         self.assertIsNotNone(self.app._icon_image)
         self.assertIsNotNone(self.app._header_logo)
 
+    def test_auto_recovery_wait_shows_20s_countdown(self):
+        self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 20)
+        self.status.return_value = ("normal", False, ())
+        self.app._rescan()
+        with patch.object(guide.threading, "Thread"):
+            self.app.start_auto_recovery()
+        self.assertEqual(self.app.state, "busy")
+        self.assertEqual(self.app.count_lbl["text"], "…")
+        self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
+        self.assertEqual(self.app.count_lbl["text"], "20")
+        self.assertEqual(self.app.count_unit["text"], "秒")
+        self.app.advance_to(3.1)
+        self.assertEqual(self.app.count_lbl["text"], "17")
+        self.assertIn("20 秒", self.app.sub_lbl["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -47,7 +47,7 @@ RECOVERY_RESTART_MS = 2500
 RECOVERY_RESTART_CUTOFF_MS = 4250
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
-AUTO_RECOVERY_POLL_SECONDS = 18
+AUTO_RECOVERY_POLL_SECONDS = 20
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 C = {
@@ -228,17 +228,31 @@ def _win_restore_recovery_devices():
     return watcher.recovery_devices() if watcher is not None else ()
 
 
-def _windows_target_dfu(ecid, preexisting, reading):
+def _windows_target_dfu(ecid, preexisting, reading, preexisting_usb_dfu=()):
     if not WINDOWS:
         return False
+    target_left_recovery = reading.mode in ("none", "kis", "other")
     dfu_devices = _win_restore_dfu_devices()
-    if not dfu_devices:
-        return False
-    if ecid is not None:
-        return any(dev.get("ecid") == ecid for dev in dfu_devices)
-    new_devices = [dev for dev in dfu_devices
-                   if (dev.get("ecid"), dev.get("location")) not in preexisting]
-    return bool(new_devices) and reading.mode in ("none", "kis", "other")
+    if dfu_devices:
+        if ecid is not None and any(dev.get("ecid") == ecid for dev in dfu_devices):
+            return True
+        new_devices = [dev for dev in dfu_devices
+                       if (dev.get("ecid"), dev.get("location")) not in preexisting]
+        if new_devices and target_left_recovery:
+            if ecid is None or any(not dev.get("ecid") for dev in new_devices):
+                return True
+    if target_left_recovery:
+        try:
+            usb_devices = _windows_devices()
+        except OSError:
+            usb_devices = ()
+        for dev in usb_devices:
+            if dev.pid != PID_DFU or dev.instance in preexisting_usb_dfu:
+                continue
+            dev_ecid = _serial_number(dev.instance.rsplit("\\", 1)[-1], "ECID")
+            if ecid is None or dev_ecid is None or dev_ecid == ecid:
+                return True
+    return False
 
 
 def _probe_usb_port(port):
@@ -559,6 +573,7 @@ class DFUGuideApp(tk.Tk):
         self._guide_target = None
         self._guide_ecid = None
         self._guide_preexisting_dfu = set()
+        self._guide_preexisting_usb_dfu = set()
         self._guide_socket = None
         self._guide_mode = "unknown"
         self._verified_recovery = None
@@ -570,6 +585,7 @@ class DFUGuideApp(tk.Tk):
         self._restart_note = ""
         self._auto_token = 0
         self._auto_busy = False
+        self._auto_wait_deadline = None
         self._closing = False
         self._events = queue.Queue()
         self._bar_frac = 0.0
@@ -939,6 +955,7 @@ class DFUGuideApp(tk.Tk):
         self._seq += 1
         self._auto_token += 1
         self._auto_busy = False
+        self._auto_wait_deadline = None
         self.state = "intro"
         self._set_buttons(None, None)
         self._set_bar(0.0, C["accent"])
@@ -993,6 +1010,7 @@ class DFUGuideApp(tk.Tk):
         self._auto_token += 1
         token = self._auto_token
         self._auto_busy = True
+        self._auto_wait_deadline = None
         self.state = "busy"
         self.title_lbl.config(text="正在尝试进入恢复模式")
         self._set_info([("请保持 USB 连接。", "p")])
@@ -1025,8 +1043,8 @@ class DFUGuideApp(tk.Tk):
         if status != "sent":
             self._events.put(("auto_result", token, status))
             return
-        self._events.put(("auto_wait", token))
         deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
+        self._events.put(("auto_wait", token, deadline))
         while token == self._auto_token and not self._closing and time.monotonic() < deadline:
             target = _find_recovery_target(ecid, previous)
             if target:
@@ -1038,7 +1056,14 @@ class DFUGuideApp(tk.Tk):
     def _auto_anim(self, token):
         if token != self._auto_token or not self._auto_busy:
             return
-        self._set_bar(0.45 + 0.35 * math.sin(time.monotonic() * 3.0), C["accent"])
+        if self._auto_wait_deadline is not None:
+            remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
+            secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
+            self._set_count(str(secs), C["accent"], "秒")
+            self._set_bar(1.0 - remaining / AUTO_RECOVERY_POLL_SECONDS, C["accent"])
+            self._set_sub(f"正在检测恢复模式    剩余约 {secs} 秒（最长 {AUTO_RECOVERY_POLL_SECONDS} 秒）")
+        else:
+            self._set_bar(0.45 + 0.35 * math.sin(time.monotonic() * 3.0), C["accent"])
         self.after(80, lambda: self._auto_anim(token))
 
     def _handle_auto_event(self, event):
@@ -1047,7 +1072,11 @@ class DFUGuideApp(tk.Tk):
         if token != self._auto_token or not self._auto_busy:
             return
         if kind == "auto_wait":
+            self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
             self._set_phase("等待设备进入恢复模式", C["accent"])
+            self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), C["accent"], "秒")
+            self._set_bar(0.0, C["accent"])
+            self._set_sub(f"正在检测恢复模式    剩余约 {AUTO_RECOVERY_POLL_SECONDS} 秒（最长 {AUTO_RECOVERY_POLL_SECONDS} 秒）")
             self._set_buttons(None, ("取消", self.show_intro))
             return
         if kind == "auto_ok":
@@ -1128,6 +1157,13 @@ class DFUGuideApp(tk.Tk):
                 {(d.get("ecid"), d.get("location")) for d in _win_restore_dfu_devices()}
                 if WINDOWS else set()
             )
+            if WINDOWS:
+                try:
+                    self._guide_preexisting_usb_dfu = {d.instance for d in _windows_devices() if d.pid == PID_DFU}
+                except OSError:
+                    self._guide_preexisting_usb_dfu = set()
+            else:
+                self._guide_preexisting_usb_dfu = set()
             self._show_product(product)
             self._two_phase(0)
             self._refresh_status()
@@ -1169,6 +1205,7 @@ class DFUGuideApp(tk.Tk):
             self._guide_target = None
             self._guide_ecid = None
             self._guide_preexisting_dfu = set()
+            self._guide_preexisting_usb_dfu = set()
             self._close_guide_socket()
 
     def _attempt_recovery_restart(self, token, exe, ecid):
@@ -1282,7 +1319,8 @@ class DFUGuideApp(tk.Tk):
                     dfu_event |= event == "dfu"
         reading = _probe_usb_port(target.port)
         if dfu_event or reading.mode == "dfu" or _windows_target_dfu(
-                self._guide_ecid, self._guide_preexisting_dfu, reading):
+                self._guide_ecid, self._guide_preexisting_dfu, reading,
+                self._guide_preexisting_usb_dfu):
             self._success()
             return
         if reading.mode != self._guide_mode:
