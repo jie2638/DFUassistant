@@ -1,0 +1,22 @@
+name: Feature Request / 功能建议
+description: Suggest an enhancement or new capability / 提交新功能或体验改进建议
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Description / 功能描述
+      placeholder: Describe the problem or improvement you would like to see.
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Target Platform / 目标平台
+      options:
+        - Both Windows & Linux / 双系统
+        - Windows only
+        - Linux only
+    validations:
+      required: true

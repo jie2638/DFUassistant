@@ -1,0 +1,45 @@
+name: Bug Report / 问题反馈
+description: Report a bug on Windows or Linux / 反馈 Windows 或 Linux 端使用问题
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System / 操作系统
+      options:
+        - Windows 11 (x64)
+        - Windows 10 (x64)
+        - Ubuntu 24.04 / 22.04 / 20.04
+        - Debian 12 / 11
+        - Other Linux
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: DFUassistant Version / 软件版本
+      placeholder: e.g. v1.3.0
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: iPhone Model & iOS Version / 机型与 iOS 版本
+      placeholder: e.g. iPhone 14 Pro, iOS 18.x, USB-A to Lightning cable
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened? / 问题描述与复现步骤
+      placeholder: Describe what you did, what happened, and any messages shown in the app.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-flight Checks / 基础排查
+      options:
+        - label: Connected directly via USB cable (only one iPhone connected) / 已直连单台 iPhone
+        - label: Apple Mobile Device Support (Windows) or libimobiledevice + irecovery (Linux) is installed / 已安装系统依赖
