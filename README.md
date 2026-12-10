@@ -71,3 +71,22 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
   ```bash
   xvfb-run -a python3 -B -m unittest -v
   ```
+
+---
+
+## 安全与注意
+
+### 安全性说明（不会损害 iOS 与用户数据）
+
+- **零刷机、零抹除、零系统修改**：本工具只负责 USB 状态检测与 DFU 按键引导，不包含任何下载固件、发送 iBSS/iBEC/IPSW、刷机（Restore）、抹除数据或修改系统分区的功能，不会对 iOS 系统或个人数据造成损害。
+- **所有发送至设备的指令均公开透明**：
+  - **进入恢复模式**：仅在读取 `ProductType`（机型白名单校验）与 `UniqueChipID`（ECID 核对）后，发送一条苹果官方 Lockdown 协议指令重启至恢复模式（Linux 调用 `ideviceenterrecovery`，Windows 调用 `MobileDevice.dll` 的 `AMDeviceEnterRecovery`），与 iTunes / Finder / Apple Devices 机制一致。
+  - **第 1 步第 2.5 秒辅助重启**：仅在核对目标设备 ECID 未变化且尚未断连时，将恢复模式下的 NVRAM 标志 `auto-boot` 恢复为正常开机默认值 `true` 并触发一次正常重启（Linux 通过 `irecovery` 执行 `setenv auto-boot true` → `saveenv` → `reboot`；Windows 调用 `AMRecoveryModeDeviceSetAutoBoot(True)` + `AMRecoveryModeDeviceReboot`）。该操作旨在卡准复位时机，并避免失败或中途取消后手机停留在恢复模式。
+  - **第 2 步及之后全程只读**：松开侧边键后的倒计时与 DFU 检测阶段不再向设备发送任何指令，仅只读监听 USB 状态。
+- **不替换或改动电脑驱动**：Windows 端仅通过系统 `SetupAPI` 与本机已安装的 Apple 运行库只读监测，不会像 Zadig 等工具那样替换系统 USB 驱动。
+
+### 使用注意事项
+
+- **避开系统更新与写入操作**：进入恢复模式／DFU 会触发设备重启，操作前请确保手机**未在进行 iOS 系统升级、备份或重要文件写入**，并保持充足电量。
+- **单设备直连**：操作期间请仅连接一台目标 iPhone，并尽量直连电脑主板 USB 接口、避免使用不稳定转接器。
+- **如何安全退出 DFU**：DFU 仅是苹果芯片 BootROM 的临时硬件等待状态，只要未执行刷机就不会改变手机里的任何内容。如需退出 DFU，直接按官方强制重启操作（**快速按一下音量加 → 快速按一下音量减 → 长按侧边键直到出现 Apple Logo**）即可原样回到原 iOS 系统，数据完好无损。
