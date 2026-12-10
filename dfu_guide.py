@@ -56,75 +56,109 @@ AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 THEMES = {
     "dark": {
-        "bg": "#080c14",
-        "panel": "#0f172a",
-        "panel2": "#1e293b",
-        "border": "#24324a",
+        "bg": "#070b16",
+        "panel": "#0e1528",
+        "panel2": "#18233d",
+        "border": "#24355a",
+        "border_hover": "#38bdf8",
+        "shadow": "#040710",
         "accent_line": "#38bdf8",
+        "grad_bar": ("#06b6d4", "#3b82f6", "#a855f7"),
         "fg": "#f8fafc",
         "text": "#cbd5e1",
-        "muted": "#94a3b8",
-        "accent": "#38bdf8",
-        "accent_cta": "#2563eb",
+        "muted": "#8fa3c0",
+        "accent": "#22d3ee",
+        "accent_cta": "#3b82f6",
+        "cta_grad": ("#06b6d4", "#3b82f6", "#6366f1"),
+        "cta_hover_grad": ("#22d3ee", "#60a5fa", "#818cf8"),
         "accent_fg": "#ffffff",
-        "accent_hover": "#3b82f6",
-        "green": "#10b981",
-        "amber": "#f59e0b",
-        "red": "#f43f5e",
-        "yellow": "#fbbf24",
-        "button": "#162033",
-        "button_hover": "#23324d",
-        "pill_bg": "#111c30",
-        "mono_fg": "#7dd3fc",
-        "phone_shadow": "#04070d",
+        "accent_hover": "#60a5fa",
+        "green": "#34d399",
+        "green_grad": ("#10b981", "#34d399"),
+        "amber": "#fbbf24",
+        "amber_grad": ("#f59e0b", "#fbbf24"),
+        "red": "#fb7185",
+        "red_grad": ("#f43f5e", "#fb7185"),
+        "yellow": "#fcd34d",
+        "button": "#141f38",
+        "button_hover": "#1e2e52",
+        "pill_bg": "#111b33",
+        "badge_bg": "#111b33",
+        "mono_fg": "#67e8f9",
+        "stage_grid": "#17233d",
+        "aura_accent": "#0d2542",
+        "aura_green": "#0b2c27",
+        "aura_amber": "#2d2110",
+        "aura_red": "#301222",
+        "aura_muted": "#121c33",
+        "phone_shadow": "#03060c",
         "phone_steel": "#475569",
-        "phone_steel_hi": "#64748b",
-        "phone_body": "#0b101b",
-        "phone_screen": "#050810",
-        "phone_screen_border": "#172033",
+        "phone_steel_hi": "#94a3b8",
+        "phone_body": "#0a0f1c",
+        "phone_screen": "#050812",
+        "phone_screen_border": "#1b2844",
         "phone_speaker": "#283548",
         "phone_antenna": "#334155",
         "phone_btn": "#334155",
         "phone_btn_border": "#64748b",
-        "phone_halo_bg": "#0c1424",
-        "phone_screen_muted": "#64748b",
-        "screen_accent": "#38bdf8",
-        "banner_fg": "#080c14",
+        "phone_halo_bg": "#0b1428",
+        "phone_screen_muted": "#7c93b5",
+        "screen_accent": "#22d3ee",
+        "callout_bg": "#141f38",
+        "callout_active_bg": "#2e2410",
+        "banner_fg": "#070b16",
     },
     "light": {
-        "bg": "#f1f5f9",
+        "bg": "#eef3fc",
         "panel": "#ffffff",
-        "panel2": "#e2e8f0",
-        "border": "#dbe4f0",
-        "accent_line": "#2563eb",
+        "panel2": "#e2ebf8",
+        "border": "#d0dcf2",
+        "border_hover": "#6366f1",
+        "shadow": "#dce5f6",
+        "accent_line": "#4f46e5",
+        "grad_bar": ("#06b6d4", "#3b82f6", "#8b5cf6"),
         "fg": "#0f172a",
         "text": "#1e293b",
-        "muted": "#475569",
+        "muted": "#52637d",
         "accent": "#2563eb",
         "accent_cta": "#2563eb",
+        "cta_grad": ("#0ea5e9", "#2563eb", "#7c3aed"),
+        "cta_hover_grad": ("#38bdf8", "#3b82f6", "#8b5cf6"),
         "accent_fg": "#ffffff",
-        "accent_hover": "#1d4ed8",
+        "accent_hover": "#3b82f6",
         "green": "#059669",
+        "green_grad": ("#059669", "#10b981"),
         "amber": "#d97706",
+        "amber_grad": ("#d97706", "#f59e0b"),
         "red": "#e11d48",
+        "red_grad": ("#e11d48", "#f43f5e"),
         "yellow": "#d97706",
-        "button": "#f8fafc",
-        "button_hover": "#e2e8f0",
-        "pill_bg": "#f8fafc",
-        "mono_fg": "#1d4ed8",
-        "phone_shadow": "#cbd5e1",
+        "button": "#f5f8ff",
+        "button_hover": "#e7effe",
+        "pill_bg": "#f5f8ff",
+        "badge_bg": "#ffffff",
+        "mono_fg": "#4338ca",
+        "stage_grid": "#e5edf9",
+        "aura_accent": "#dbeafe",
+        "aura_green": "#d1fae5",
+        "aura_amber": "#fef3c7",
+        "aura_red": "#ffe4e6",
+        "aura_muted": "#e8eef8",
+        "phone_shadow": "#cbd6ea",
         "phone_steel": "#94a3b8",
         "phone_steel_hi": "#e2e8f0",
-        "phone_body": "#111827",
-        "phone_screen": "#090d16",
+        "phone_body": "#0f172a",
+        "phone_screen": "#070c18",
         "phone_screen_border": "#1e293b",
         "phone_speaker": "#334155",
         "phone_antenna": "#64748b",
         "phone_btn": "#64748b",
         "phone_btn_border": "#94a3b8",
-        "phone_halo_bg": "#111827",
+        "phone_halo_bg": "#0e172a",
         "phone_screen_muted": "#94a3b8",
         "screen_accent": "#38bdf8",
+        "callout_bg": "#f1f6ff",
+        "callout_active_bg": "#fef3c7",
         "banner_fg": "#ffffff",
     },
 }
@@ -464,19 +498,114 @@ def _detect_system_theme():
     return "dark"
 
 
-def _apply_windows_titlebar_theme(window, dark):
+def _hex_to_colorref(hx):
+    hx = hx.lstrip("#")
+    r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+    return (b << 16) | (g << 8) | r
+
+
+def _set_windows_app_id():
+    if not WINDOWS:
+        return
+    try:
+        import ctypes
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("DFUassistant.App")
+    except Exception:
+        pass
+
+
+def _windows_toplevel_hwnd(window):
+    import ctypes
+    user32 = ctypes.windll.user32
+    user32.GetParent.argtypes = [ctypes.c_void_p]
+    user32.GetParent.restype = ctypes.c_void_p
+    wid = window.winfo_id()
+    return user32.GetParent(ctypes.c_void_p(wid)) or wid
+
+
+def _apply_windows_hwnd_icon(window, ico_path):
+    """Explicitly bind small (titlebar) and big (taskbar/Alt-Tab) HICONs via Win32 WM_SETICON."""
+    if not WINDOWS or ico_path is None:
+        return ()
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_uint,
+            ctypes.c_int, ctypes.c_int, ctypes.c_uint,
+        ]
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.SendMessageW.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_void_p,
+        ]
+        user32.SendMessageW.restype = ctypes.c_ssize_t
+        user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+        user32.GetSystemMetrics.restype = ctypes.c_int
+
+        window.update_idletasks()
+        hwnd = _windows_toplevel_hwnd(window)
+        if not hwnd:
+            return ()
+        sm_cx = user32.GetSystemMetrics(49) or 16  # SM_CXSMICON
+        sm_cy = user32.GetSystemMetrics(50) or 16  # SM_CYSMICON
+        bg_cx = user32.GetSystemMetrics(11) or 32  # SM_CXICON
+        bg_cy = user32.GetSystemMetrics(12) or 32  # SM_CYICON
+        # IMAGE_ICON = 1, LR_LOADFROMFILE = 0x0010, WM_SETICON = 0x0080
+        h_small = user32.LoadImageW(None, str(ico_path), 1, sm_cx, sm_cy, 0x0010)
+        h_big = user32.LoadImageW(None, str(ico_path), 1, bg_cx, bg_cy, 0x0010)
+        handles = []
+        if h_small:
+            user32.SendMessageW(ctypes.c_void_p(hwnd), 0x0080, 0, ctypes.c_void_p(h_small))
+            handles.append(h_small)
+        if h_big:
+            user32.SendMessageW(ctypes.c_void_p(hwnd), 0x0080, 1, ctypes.c_void_p(h_big))
+            handles.append(h_big)
+        return tuple(handles)
+    except Exception:
+        return ()
+
+
+def _destroy_windows_hicons(handles):
+    if not WINDOWS or not handles:
+        return
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.DestroyIcon.argtypes = [ctypes.c_void_p]
+        user32.DestroyIcon.restype = ctypes.c_int
+        for h in handles:
+            if h:
+                user32.DestroyIcon(ctypes.c_void_p(h))
+    except Exception:
+        pass
+
+
+def _apply_windows_titlebar_theme(window, dark, caption_hex=None):
     if not WINDOWS:
         return
     try:
         import ctypes
         window.update_idletasks()
-        hwnd = ctypes.windll.user32.GetParent(window.winfo_id()) or window.winfo_id()
+        hwnd = _windows_toplevel_hwnd(window)
+        if not hwnd:
+            return
+        dwm = ctypes.windll.dwmapi
+        dwm.DwmSetWindowAttribute.argtypes = [
+            ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_uint,
+        ]
+        dwm.DwmSetWindowAttribute.restype = ctypes.c_long
         val = ctypes.c_int(1 if dark else 0)
         for attr in (20, 19):
-            if ctypes.windll.dwmapi.DwmSetWindowAttribute(
-                hwnd, attr, ctypes.byref(val), ctypes.sizeof(val)
+            if dwm.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd), attr, ctypes.byref(val), ctypes.sizeof(val)
             ) == 0:
                 break
+        if caption_hex:
+            # Windows 11 DWMWA_CAPTION_COLOR = 35 (ignored gracefully on Windows 10)
+            col = ctypes.c_uint32(_hex_to_colorref(caption_hex))
+            dwm.DwmSetWindowAttribute(
+                ctypes.c_void_p(hwnd), 35, ctypes.byref(col), ctypes.sizeof(col)
+            )
     except Exception:
         pass
 
@@ -1176,14 +1305,358 @@ def _find_recovery_target(ecid, previous):
     return None
 
 
+def _hex_to_rgb(hx):
+    hx = hx.lstrip("#")
+    return int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
+
+
+def _rgb_to_hex(rgb):
+    r, g, b = (max(0, min(255, int(round(v)))) for v in rgb)
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
+def _blend_hex(c1, c2, t):
+    r1, g1, b1 = _hex_to_rgb(c1)
+    r2, g2, b2 = _hex_to_rgb(c2)
+    t = max(0.0, min(1.0, float(t)))
+    return _rgb_to_hex((r1 + (r2 - r1) * t, g1 + (g2 - g1) * t, b1 + (b2 - b1) * t))
+
+
+def _gradient_color(stops, t):
+    if not stops:
+        return "#3b82f6"
+    if len(stops) == 1:
+        return stops[0]
+    t = max(0.0, min(1.0, float(t)))
+    scaled = t * (len(stops) - 1)
+    idx = min(int(scaled), len(stops) - 2)
+    return _blend_hex(stops[idx], stops[idx + 1], scaled - idx)
+
+
+def _rounded_rect_points(x0, y0, x1, y1, r, steps=10):
+    r = max(0.0, min(float(r), (x1 - x0) / 2.0, (y1 - y0) / 2.0))
+    if r < 0.5:
+        return [x0, y0, x1, y0, x1, y1, x0, y1]
+    pts = []
+    corners = (
+        (x1 - r, y0 + r, -math.pi / 2, 0.0),
+        (x1 - r, y1 - r, 0.0, math.pi / 2),
+        (x0 + r, y1 - r, math.pi / 2, math.pi),
+        (x0 + r, y0 + r, math.pi, 1.5 * math.pi),
+    )
+    for cx, cy, a0, a1 in corners:
+        for i in range(steps + 1):
+            ang = a0 + (a1 - a0) * (i / steps)
+            pts.append(cx + r * math.cos(ang))
+            pts.append(cy + r * math.sin(ang))
+    return pts
+
+
 def rounded_rect(canvas, x0, y0, x1, y1, r, **kwargs):
-    r = min(r, (x1 - x0) / 2, (y1 - y0) / 2)
-    points = [
-        x0 + r, y0, x1 - r, y0, x1, y0, x1, y0 + r,
-        x1, y1 - r, x1, y1, x1 - r, y1, x0 + r, y1,
-        x0, y1, x0, y1 - r, x0, y0 + r, x0, y0,
-    ]
-    return canvas.create_polygon(points, smooth=True, **kwargs)
+    pts = _rounded_rect_points(x0, y0, x1, y1, r)
+    return canvas.create_polygon(pts, smooth=False, **kwargs)
+
+
+def _draw_gradient_pill(canvas, x0, y0, x1, y1, r, stops, outline="", width=1.0, gloss=False):
+    w = x1 - x0
+    h = y1 - y0
+    if w <= 1 or h <= 1:
+        return
+    r = max(0.0, min(float(r), w / 2.0, h / 2.0))
+    step = 2
+    ix0, ix1 = int(round(x0)), int(round(x1))
+    span = max(1, ix1 - ix0)
+    for x in range(ix0, ix1 + 1, step):
+        t = (x - ix0) / span
+        col = _gradient_color(stops, t)
+        inset = 0.0
+        if r > 0.5:
+            if x < x0 + r:
+                dx = (x0 + r) - x
+                inset = r - math.sqrt(max(0.0, r * r - dx * dx))
+            elif x > x1 - r:
+                dx = x - (x1 - r)
+                inset = r - math.sqrt(max(0.0, r * r - dx * dx))
+        yt = y0 + inset
+        yb = y1 - inset
+        if yb > yt:
+            canvas.create_line(x, yt, x, yb, fill=col, width=step + 0.5)
+    if gloss and w > r * 2 + 8 and h >= 18:
+        canvas.create_line(
+            x0 + r + 2, y0 + 1.5, x1 - r - 2, y0 + 1.5,
+            fill=_blend_hex(stops[0], "#ffffff", 0.45), width=1,
+        )
+    if outline:
+        rounded_rect(canvas, x0, y0, x1, y1, r, fill="", outline=outline, width=width)
+
+
+class RoundedCard(tk.Canvas):
+    """Smooth rounded Bento card with subtle shadow and optional top aurora gradient strip."""
+
+    def __init__(self, master, parent_bg, panel_bg, border, shadow,
+                 radius=18, pad_x=6, pad_top=6, pad_bot=6, accent_stops=None,
+                 auto_height=False, fixed_width=None, **kw):
+        super().__init__(master, bg=parent_bg, highlightthickness=0, bd=0, **kw)
+        self._parent_bg = parent_bg
+        self._panel_bg = panel_bg
+        self._border = border
+        self._shadow = shadow
+        self._radius = radius
+        self._pad_x = pad_x
+        self._pad_top = pad_top
+        self._pad_bot = pad_bot
+        self._accent_stops = accent_stops
+        self._auto_height = auto_height
+        self._fixed_width = fixed_width
+        self.inner = tk.Frame(self, bg=panel_bg, bd=0, highlightthickness=0)
+        self._win_id = self.create_window(pad_x, pad_top, window=self.inner, anchor="nw")
+        self.bind("<Configure>", self._on_configure)
+        if auto_height:
+            self.inner.bind("<Configure>", self._on_inner_configure)
+
+    def _on_inner_configure(self, _event=None):
+        req_h = self.inner.winfo_reqheight() + self._pad_top + self._pad_bot + 4
+        if req_h > 20 and abs(int(self.cget("height")) - req_h) > 1:
+            self.configure(height=req_h)
+
+    def _on_configure(self, _event=None):
+        w = self.winfo_width()
+        h = self.winfo_height()
+        if w < 12 or h < 12:
+            return
+        self.coords(self._win_id, self._pad_x, self._pad_top)
+        self.itemconfigure(
+            self._win_id,
+            width=max(1, w - 2 * self._pad_x),
+            height=max(1, h - self._pad_top - self._pad_bot - 2),
+        )
+        self._redraw(w, h)
+
+    def _redraw(self, w=None, h=None):
+        w = w or self.winfo_width()
+        h = h or self.winfo_height()
+        if w < 12 or h < 12:
+            return
+        self.delete("card_bg")
+        # Soft ambient drop shadow
+        pts_sh = _rounded_rect_points(2, 4, w - 1, h - 1, self._radius)
+        self.create_polygon(pts_sh, smooth=False, fill=self._shadow, outline="", tags="card_bg")
+        # Card body
+        pts_card = _rounded_rect_points(1, 1, w - 2, h - 4, self._radius)
+        self.create_polygon(pts_card, smooth=False, fill=self._panel_bg,
+                            outline=self._border, width=1.2, tags="card_bg")
+        # Sleek aurora top accent ribbon inset smoothly along the upper curve
+        if self._accent_stops and w > self._radius * 2 + 24:
+            rx0 = max(self._radius, 18)
+            rx1 = w - rx0
+            steps = 28
+            for i in range(steps):
+                t0 = i / steps
+                t1 = (i + 1) / steps
+                sx0 = rx0 + (rx1 - rx0) * t0
+                sx1 = rx0 + (rx1 - rx0) * t1 + 1
+                col = _gradient_color(self._accent_stops, (t0 + t1) / 2.0)
+                self.create_line(sx0, 2.5, sx1, 2.5, fill=col, width=2.5,
+                                 capstyle="round", tags="card_bg")
+        self.tag_lower("card_bg")
+
+    def set_theme(self, parent_bg, panel_bg, border, shadow, accent_stops=None):
+        self._parent_bg = parent_bg
+        self._panel_bg = panel_bg
+        self._border = border
+        self._shadow = shadow
+        self._accent_stops = accent_stops
+        self.configure(bg=parent_bg)
+        self.inner.configure(bg=panel_bg)
+        self._redraw()
+
+
+class PillButton(tk.Canvas):
+    """Rounded pill button with smooth aurora gradient (primary) or frosted glass pill (secondary)."""
+
+    def __init__(self, master, text="", command=None, variant="secondary",
+                 font=None, fg="#ffffff", parent_bg="#070b16",
+                 fill="#141f38", hover_fill="#1e2e52",
+                 border="#24355a", hover_border="#38bdf8",
+                 grad=("#06b6d4", "#3b82f6", "#6366f1"),
+                 hover_grad=("#22d3ee", "#60a5fa", "#818cf8"),
+                 padx=18, pady=9, radius=13, min_width=0):
+        super().__init__(master, bg=parent_bg, highlightthickness=0, bd=0, cursor="hand2")
+        self._text = text
+        self._command = command
+        self._state = "normal"
+        self._variant = variant
+        self._font = font or ("TkDefaultFont", 10)
+        self._fg = fg
+        self._parent_bg = parent_bg
+        self._fill = fill
+        self._hover_fill = hover_fill
+        self._border = border
+        self._hover_border = hover_border
+        self._grad = grad
+        self._hover_grad = hover_grad
+        self._padx = padx
+        self._pady = pady
+        self._radius = radius
+        self._min_width = min_width
+        self._hover = False
+        self._pressed = False
+        self._resize_to_content()
+        self._redraw()
+        self.bind("<Enter>", self._on_enter)
+        self.bind("<Leave>", self._on_leave)
+        self.bind("<ButtonPress-1>", self._on_press)
+        self.bind("<ButtonRelease-1>", self._on_release)
+
+    def __getitem__(self, key):
+        if key == "text":
+            return self._text
+        if key == "state":
+            return self._state
+        return super().__getitem__(key)
+
+    def cget(self, key):
+        if key == "text":
+            return self._text
+        if key == "state":
+            return self._state
+        return super().cget(key)
+
+    def configure(self, cnf=None, **kw):
+        opts = dict(cnf or {})
+        opts.update(kw)
+        need_resize = False
+        need_redraw = False
+        for key in ("text", "command", "state", "variant", "font", "fg", "parent_bg",
+                    "fill", "hover_fill", "border", "hover_border", "grad", "hover_grad",
+                    "padx", "pady", "radius", "min_width"):
+            if key in opts:
+                val = opts.pop(key)
+                setattr(self, f"_{key}", val)
+                if key in ("text", "font", "padx", "pady", "min_width"):
+                    need_resize = True
+                need_redraw = True
+        # Ignore legacy tk.Button color keys passed by callers if any
+        for legacy in ("bg", "activebackground", "activeforeground", "highlightbackground"):
+            opts.pop(legacy, None)
+        if opts:
+            super().configure(**opts)
+        if need_resize or need_redraw:
+            super().configure(
+                bg=self._parent_bg,
+                cursor="arrow" if self._state == "disabled" else "hand2",
+            )
+        if need_resize:
+            self._resize_to_content()
+        if need_redraw:
+            self._redraw()
+
+    config = configure
+
+    def _resize_to_content(self):
+        try:
+            f = tkfont.Font(root=self, font=self._font)
+            tw = f.measure(self._text or " ")
+            th = f.metrics("linespace")
+        except tk.TclError:
+            tw, th = len(self._text or " ") * 10, 18
+        w = max(self._min_width, tw + self._padx * 2 + 4)
+        h = max(28, th + self._pady * 2 + 2)
+        super().configure(width=w, height=h)
+        self._btn_w = w
+        self._btn_h = h
+
+    def _redraw(self):
+        self.delete("all")
+        w, h = getattr(self, "_btn_w", 80), getattr(self, "_btn_h", 34)
+        r = min(self._radius, (h - 4) / 2.0)
+        dy = 1 if self._pressed else 0
+        x0, y0, x1, y1 = 2, 1 + dy, w - 2, h - 2 + dy
+        disabled = self._state == "disabled"
+        if self._variant == "primary":
+            stops = self._hover_grad if (self._hover and not disabled) else self._grad
+            if disabled:
+                stops = tuple(_blend_hex(s, self._parent_bg, 0.5) for s in stops)
+            outline = _blend_hex(stops[-1], "#ffffff", 0.35 if self._hover else 0.15)
+            _draw_gradient_pill(self, x0, y0, x1, y1, r, stops, outline=outline, width=1.1, gloss=not disabled)
+        else:
+            bg = self._hover_fill if (self._hover and not disabled) else self._fill
+            bd = self._hover_border if (self._hover and not disabled) else self._border
+            rounded_rect(self, x0, y0, x1, y1, r, fill=bg, outline=bd, width=1.2)
+        fg = _blend_hex(self._fg, self._parent_bg, 0.45) if disabled else self._fg
+        self.create_text(w / 2.0, (y0 + y1) / 2.0, text=self._text, fill=fg, font=self._font)
+
+    def _on_enter(self, _e):
+        if self._state != "disabled":
+            self._hover = True
+            self._redraw()
+
+    def _on_leave(self, _e):
+        self._hover = False
+        self._pressed = False
+        self._redraw()
+
+    def _on_press(self, _e):
+        if self._state != "disabled":
+            self._pressed = True
+            self._redraw()
+
+    def _on_release(self, event):
+        was_pressed = self._pressed
+        self._pressed = False
+        inside = 0 <= event.x <= getattr(self, "_btn_w", 0) and 0 <= event.y <= getattr(self, "_btn_h", 0)
+        self._hover = inside and self._state != "disabled"
+        self._redraw()
+        if was_pressed and inside and self._state != "disabled":
+            self.invoke()
+
+    def invoke(self):
+        if self._state != "disabled" and callable(self._command):
+            self._command()
+
+
+class StatusPill(tk.Canvas):
+    """Stadium-shaped glowing status beacon pill."""
+
+    def __init__(self, master, parent_bg="#070b16"):
+        super().__init__(master, bg=parent_bg, highlightthickness=0, bd=0, width=130, height=32)
+        self._parent_bg = parent_bg
+
+    def update_status(self, name, code, color, parent_bg, pill_bg, border, font_name, font_code):
+        self._parent_bg = parent_bg
+        self.configure(bg=parent_bg)
+        self.delete("all")
+        try:
+            f_name = tkfont.Font(root=self, font=font_name)
+            f_code = tkfont.Font(root=self, font=font_code)
+            w_name = f_name.measure(name)
+            w_code = f_code.measure(code) if code and code != "—" else 0
+            h_txt = max(f_name.metrics("linespace"), f_code.metrics("linespace"))
+        except tk.TclError:
+            w_name, w_code, h_txt = len(name) * 11, len(code) * 8, 16
+        has_code = bool(code and code != "—")
+        pad_l = 13
+        dot_space = 18
+        gap = 10 if has_code else 0
+        pad_r = 14
+        w = max(112, pad_l + dot_space + w_name + gap + w_code + pad_r)
+        h = max(32, h_txt + 12)
+        self.configure(width=w, height=h)
+        r = (h - 2) / 2.0
+        rim = _blend_hex(border, color, 0.45)
+        bg = _blend_hex(pill_bg, color, 0.08)
+        rounded_rect(self, 1, 1, w - 2, h - 2, r, fill=bg, outline=rim, width=1.2)
+        cy = h / 2.0
+        dx = pad_l + 5
+        # Soft outer glow ring + crisp center beacon dot
+        self.create_oval(dx - 6, cy - 6, dx + 6, cy + 6, fill=_blend_hex(bg, color, 0.28), outline="")
+        self.create_oval(dx - 3.5, cy - 3.5, dx + 3.5, cy + 3.5, fill=color, outline="")
+        tx = pad_l + dot_space
+        self.create_text(tx, cy, text=name, fill=color, font=font_name, anchor="w")
+        if has_code:
+            self.create_text(tx + w_name + gap, cy + 0.5, text=code,
+                             fill=_blend_hex(color, "#ffffff", 0.25) if bg < "#404040" else color,
+                             font=font_code, anchor="w")
 
 
 def _asset_path(name):
@@ -1204,7 +1677,7 @@ def _read_app_version():
                 return ver
         except OSError:
             pass
-    return "1.2.5"
+    return "1.2.6"
 
 
 APP_VERSION = _read_app_version()
@@ -1274,6 +1747,7 @@ class DFUGuideApp(tk.Tk):
         self.minsize(760, 560)
         self.configure(bg=self.colors["bg"])
         self.family = self._pick_family()
+        self.display_family = self._pick_display_family()
         self.mono = self._pick_mono()
 
         self.mode = "none"
@@ -1319,10 +1793,16 @@ class DFUGuideApp(tk.Tk):
         self._phone_glows = {}
         self._phone_lines = {}
         self._phone_labels = {}
+        self._phone_callout_bgs = {}
+        self._phone_aura_outer = None
+        self._phone_aura = None
+        self._screen_arc = None
         self._screen_text = None
         self._screen_ring = None
         self._icon_image = None
         self._header_logo = None
+        self._win_hicons = ()
+        self._ico_path = None
 
         self._apply_window_icon()
         self._build_ui()
@@ -1412,56 +1892,48 @@ class DFUGuideApp(tk.Tk):
     def _theme_btn_text(self):
         return self._t(f"theme_{self.theme_pref}")
 
-    def _bind_hover(self, widget, normal_key, hover_key):
-        widget.bind("<Enter>", lambda _e: widget.configure(bg=self.colors[hover_key]))
-        widget.bind("<Leave>", lambda _e: widget.configure(bg=self.colors[normal_key]))
-
     def _apply_theme(self, redraw=True):
         c = self.colors = dict(THEMES[self.resolved_theme])
         self.configure(bg=c["bg"])
         self._header_frame.configure(bg=c["bg"])
         if self._logo_lbl is not None:
             self._logo_lbl.configure(bg=c["bg"])
+        self._brand_box.configure(bg=c["bg"])
         self._brand_lbl.configure(bg=c["bg"], fg=c["fg"])
         self._subtitle_lbl.configure(bg=c["bg"], fg=c["muted"])
         self._right_header.configure(bg=c["bg"])
-        self._status_box.configure(bg=c["pill_bg"], highlightbackground=c["border"])
         self._controls_box.configure(bg=c["bg"])
-        self.dot.configure(bg=c["pill_bg"])
-        self.status_lbl.configure(bg=c["pill_bg"])
         for btn in (self.btn_theme, self.btn_lang):
             btn.configure(
-                bg=c["button"], fg=c["fg"],
-                activebackground=c["button_hover"], activeforeground=c["fg"],
-                highlightbackground=c["border"],
+                parent_bg=c["bg"], fg=c["fg"],
+                fill=c["button"], hover_fill=c["button_hover"],
+                border=c["border"], hover_border=c["border_hover"],
             )
         self.btn_theme.configure(text=self._theme_btn_text())
         self.btn_lang.configure(text=self._t("lang_btn"))
 
         self._body_frame.configure(bg=c["bg"])
-        self._left_panel.configure(bg=c["panel"], highlightbackground=c["border"])
-        self._left_accent.configure(bg=c["accent_line"])
+        self._left_card.set_theme(c["bg"], c["panel"], c["border"], c["shadow"], c["grad_bar"])
         self.phone.configure(bg=c["panel"])
-        self._right_panel.configure(bg=c["panel"], highlightbackground=c["border"])
-        self._right_accent.configure(bg=c["accent_line"])
+        self._right_card.set_theme(c["bg"], c["panel"], c["border"], c["shadow"], c["grad_bar"])
         self.title_lbl.configure(bg=c["panel"], fg=c["fg"])
         self.info.configure(bg=c["panel"], fg=c["text"])
         self._configure_info_tags()
 
-        self._footer_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self._footer_card.set_theme(c["bg"], c["panel"], c["border"], c["shadow"], None)
         self._footer_row.configure(bg=c["panel"])
         self._count_box.configure(bg=c["panel"])
         self.count_lbl.configure(bg=c["panel"], fg=self._resolve_color(self._count_color_key))
         self.count_unit.configure(bg=c["panel"], fg=c["muted"])
         self._btn_box.configure(bg=c["panel"])
         self.btn_primary.configure(
-            bg=c["accent_cta"], fg=c["accent_fg"],
-            activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
+            parent_bg=c["panel"], fg=c["accent_fg"],
+            grad=c["cta_grad"], hover_grad=c["cta_hover_grad"],
         )
         self.btn_secondary.configure(
-            bg=c["button"], fg=c["fg"],
-            activebackground=c["button_hover"], activeforeground=c["fg"],
-            highlightbackground=c["border"],
+            parent_bg=c["panel"], fg=c["fg"],
+            fill=c["button"], hover_fill=c["button_hover"],
+            border=c["border"], hover_border=c["border_hover"],
         )
         self._text_box.configure(bg=c["panel"])
         phase_col = self._resolve_color(self._phase_color_key)
@@ -1473,7 +1945,10 @@ class DFUGuideApp(tk.Tk):
         self.bar.configure(bg=c["panel"])
         self._meta_bar.configure(bg=c["bg"])
         self.version_lbl.configure(bg=c["bg"], fg=c["muted"])
-        _apply_windows_titlebar_theme(self, self.resolved_theme == "dark")
+        _apply_windows_titlebar_theme(self, self.resolved_theme == "dark", caption_hex=c["bg"])
+        if WINDOWS and self._ico_path is not None:
+            _destroy_windows_hicons(self._win_hicons)
+            self._win_hicons = _apply_windows_hwnd_icon(self, self._ico_path)
         if redraw:
             self._draw_phone()
             self._draw_bar()
@@ -1551,35 +2026,62 @@ class DFUGuideApp(tk.Tk):
     # ---------- 外观 ----------
 
     def _apply_window_icon(self):
+        ico_applied = False
         if WINDOWS:
             ico = _asset_path("dfuassistant.ico")
             if ico is not None:
+                self._ico_path = ico
                 try:
+                    self.iconbitmap(str(ico))
                     self.iconbitmap(default=str(ico))
+                    ico_applied = True
                 except tk.TclError:
                     pass
+                handles = _apply_windows_hwnd_icon(self, ico)
+                if handles:
+                    _destroy_windows_hicons(self._win_hicons)
+                    self._win_hicons = handles
+                    ico_applied = True
         png = _asset_path("dfuassistant.png")
         if png is not None:
             try:
                 self._icon_image = tk.PhotoImage(file=str(png))
-                self.iconphoto(True, self._icon_image)
+                # On Windows, calling iconphoto after iconbitmap overwrites the crisp
+                # multi-size .ico titlebar icon with Tk's unscaled PNG conversion.
+                if not (WINDOWS and ico_applied):
+                    self.iconphoto(True, self._icon_image)
             except tk.TclError:
                 self._icon_image = None
 
     def _pick_family(self):
         installed = set(tkfont.families(self))
         for name in (
-            "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
-            "Segoe UI Variable", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Microsoft YaHei",
-            "PingFang SC", "DejaVu Sans",
+            "MiSans", "HarmonyOS Sans SC", "OPPOSans", "PingFang SC",
+            "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
+            "Segoe UI Variable Text", "Microsoft YaHei UI",
+            "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Microsoft YaHei", "DejaVu Sans",
         ):
             if name in installed:
                 return name
         return "TkDefaultFont"
 
+    def _pick_display_family(self):
+        installed = set(tkfont.families(self))
+        for name in (
+            "MiSans", "HarmonyOS Sans SC", "OPPOSans", "PingFang SC",
+            "Noto Sans SC Medium", "Noto Sans CJK SC", "Noto Sans SC",
+            "Source Han Sans SC", "Segoe UI Variable Display", "Microsoft YaHei UI",
+        ):
+            if name in installed:
+                return name
+        return self.family
+
     def _pick_mono(self):
         installed = set(tkfont.families(self))
-        for name in ("JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", "Consolas", "Liberation Mono", "Courier New"):
+        for name in (
+            "Cascadia Code", "JetBrains Mono", "Ubuntu Sans Mono",
+            "DejaVu Sans Mono", "Consolas", "Liberation Mono", "Courier New",
+        ):
             if name in installed:
                 return name
         return self.family
@@ -1587,7 +2089,7 @@ class DFUGuideApp(tk.Tk):
     def _build_ui(self):
         c = self.colors
         header = tk.Frame(self, bg=c["bg"])
-        header.pack(fill="x", padx=26, pady=(18, 8))
+        header.pack(fill="x", padx=26, pady=(16, 8))
         self._header_frame = header
         self._logo_lbl = None
         try:
@@ -1606,125 +2108,130 @@ class DFUGuideApp(tk.Tk):
                 self._logo_lbl.pack(side="left", padx=(0, 12))
             except tk.TclError:
                 self._header_logo = None
-        self._brand_lbl = tk.Label(header, text=self._t("app_title"), bg=c["bg"], fg=c["fg"],
-                                   font=(self.family, 19, "bold"))
-        self._brand_lbl.pack(side="left")
-        self._subtitle_lbl = tk.Label(header, text=self._t("app_subtitle"), bg=c["bg"],
-                                      fg=c["muted"], font=(self.family, 9))
-        self._subtitle_lbl.pack(side="left", padx=(14, 0), pady=(7, 0))
+        brand_box = tk.Frame(header, bg=c["bg"])
+        brand_box.pack(side="left")
+        self._brand_box = brand_box
+        self._brand_lbl = tk.Label(brand_box, text=self._t("app_title"), bg=c["bg"], fg=c["fg"],
+                                   font=(self.display_family, 18, "bold"), anchor="w")
+        self._brand_lbl.pack(anchor="w")
+        self._subtitle_lbl = tk.Label(brand_box, text=self._t("app_subtitle"), bg=c["bg"],
+                                      fg=c["muted"], font=(self.family, 9), anchor="w")
+        self._subtitle_lbl.pack(anchor="w", pady=(1, 0))
 
         right_header = tk.Frame(header, bg=c["bg"])
         right_header.pack(side="right")
         self._right_header = right_header
 
-        status_box = tk.Frame(
-            right_header, bg=c["pill_bg"],
-            highlightbackground=c["border"], highlightthickness=1,
-            padx=12, pady=5,
-        )
-        status_box.pack(side="right")
-        self._status_box = status_box
-        self.dot = tk.Canvas(status_box, width=16, height=16, bg=c["pill_bg"], highlightthickness=0)
-        self.dot.pack(side="left")
-        self.status_lbl = tk.Label(status_box, text=self._t("detecting"), bg=c["pill_bg"],
-                                   fg=c["muted"], font=(self.family, 10, "bold"))
-        self.status_lbl.pack(side="left", padx=(6, 0))
+        self._status_pill = StatusPill(right_header, parent_bg=c["bg"])
+        self._status_pill.pack(side="right")
 
         controls_box = tk.Frame(right_header, bg=c["bg"])
         controls_box.pack(side="right", padx=(0, 12))
         self._controls_box = controls_box
-        self.btn_theme = tk.Button(
+        self.btn_theme = PillButton(
             controls_box, text=self._theme_btn_text(), command=self.cycle_theme,
-            bg=c["button"], fg=c["fg"], activebackground=c["button_hover"], activeforeground=c["fg"],
-            font=(self.family, 9), relief="flat", bd=0, padx=11, pady=5,
-            highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
+            variant="secondary", font=(self.family, 9), fg=c["fg"], parent_bg=c["bg"],
+            fill=c["button"], hover_fill=c["button_hover"],
+            border=c["border"], hover_border=c["border_hover"],
+            padx=13, pady=6, radius=15,
         )
-        self.btn_theme.pack(side="left", padx=(0, 6))
-        self._bind_hover(self.btn_theme, "button", "button_hover")
-        self.btn_lang = tk.Button(
+        self.btn_theme.pack(side="left", padx=(0, 8))
+        self.btn_lang = PillButton(
             controls_box, text=self._t("lang_btn"), command=self.toggle_language,
-            bg=c["button"], fg=c["fg"], activebackground=c["button_hover"], activeforeground=c["fg"],
-            font=(self.family, 9), relief="flat", bd=0, padx=11, pady=5,
-            highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
+            variant="secondary", font=(self.family, 9), fg=c["fg"], parent_bg=c["bg"],
+            fill=c["button"], hover_fill=c["button_hover"],
+            border=c["border"], hover_border=c["border_hover"],
+            padx=13, pady=6, radius=15,
         )
         self.btn_lang.pack(side="left")
-        self._bind_hover(self.btn_lang, "button", "button_hover")
 
         body = tk.Frame(self, bg=c["bg"])
         body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
         self._body_frame = body
 
-        left = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
-        left.pack(side="left", fill="y")
-        self._left_panel = left
-        self._left_accent = tk.Frame(left, height=2, bg=c["accent_line"])
-        self._left_accent.pack(fill="x", side="top")
-        self.phone = tk.Canvas(left, width=352, height=396, bg=c["panel"], highlightthickness=0)
-        self.phone.pack(padx=6, pady=(6, 6))
+        left_card = RoundedCard(
+            body, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
+            shadow=c["shadow"], radius=20, pad_x=6, pad_top=8, pad_bot=6,
+            accent_stops=c["grad_bar"], width=368, height=414,
+        )
+        left_card.pack(side="left", fill="y")
+        self._left_card = left_card
+        self.phone = tk.Canvas(left_card.inner, width=352, height=396, bg=c["panel"], highlightthickness=0)
+        self.phone.pack(expand=True, fill="both")
         self._draw_phone()
 
-        right = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
-        right.pack(side="left", fill="both", expand=True, padx=(16, 0))
-        self._right_panel = right
-        self._right_accent = tk.Frame(right, height=2, bg=c["accent_line"])
-        self._right_accent.pack(fill="x", side="top")
+        right_card = RoundedCard(
+            body, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
+            shadow=c["shadow"], radius=20, pad_x=10, pad_top=10, pad_bot=10,
+            accent_stops=c["grad_bar"],
+        )
+        right_card.pack(side="left", fill="both", expand=True, padx=(16, 0))
+        self._right_card = right_card
+        right = right_card.inner
 
         self.title_lbl = tk.Label(right, text="", bg=c["panel"], fg=c["fg"],
-                                  font=(self.family, 22, "bold"), anchor="w", justify="left")
-        self.title_lbl.pack(fill="x", padx=28, pady=(22, 10))
+                                  font=(self.display_family, 21, "bold"), anchor="w", justify="left")
+        self.title_lbl.pack(fill="x", padx=20, pady=(16, 10))
 
         self.info = tk.Text(right, bg=c["panel"], fg=c["text"], bd=0, highlightthickness=0,
                             relief="flat", wrap="word", cursor="arrow", insertwidth=0,
-                            font=(self.family, 12), spacing1=2, spacing3=3)
-        self.info.pack(fill="both", expand=True, padx=28, pady=(0, 16))
+                            font=(self.family, 11), spacing1=3, spacing3=4)
+        self.info.pack(fill="both", expand=True, padx=20, pady=(0, 12))
         self.info.configure(state="disabled")
         self._configure_info_tags()
 
-        footer = tk.Frame(self, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
-        footer.pack(fill="x", padx=26, pady=(12, 6))
-        self._footer_panel = footer
+        footer_card = RoundedCard(
+            self, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
+            shadow=c["shadow"], radius=20, pad_x=12, pad_top=8, pad_bot=8,
+            accent_stops=None, auto_height=True, height=124,
+        )
+        footer_card.pack(fill="x", padx=26, pady=(12, 4))
+        self._footer_card = footer_card
+        footer = footer_card.inner
 
         row = tk.Frame(footer, bg=c["panel"])
-        row.pack(fill="x", padx=24, pady=(14, 10))
+        row.pack(fill="x", padx=14, pady=(8, 10))
         self._footer_row = row
 
         count_box = tk.Frame(row, bg=c["panel"])
         count_box.pack(side="left")
         self._count_box = count_box
         self.count_lbl = tk.Label(count_box, text="—", bg=c["panel"], fg=c["accent"],
-                                  font=(self.mono, 48, "bold"), width=3, anchor="e")
+                                  font=(self.mono, 44, "bold"), width=3, anchor="e")
         self.count_lbl.pack(side="left")
         self.count_unit = tk.Label(count_box, text="", bg=c["panel"], fg=c["muted"],
-                                   font=(self.family, 11))
-        self.count_unit.pack(side="left", anchor="s", pady=(0, 12))
+                                   font=(self.family, 10))
+        self.count_unit.pack(side="left", anchor="s", pady=(0, 11))
 
         btn_box = tk.Frame(row, bg=c["panel"])
         btn_box.pack(side="right")
         self._btn_box = btn_box
-        self.btn_primary = tk.Button(btn_box, text="", bg=c["accent_cta"], fg=c["accent_fg"],
-                                     activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
-                                     font=(self.family, 11, "bold"), relief="flat", bd=0,
-                                     padx=22, pady=10, cursor="hand2")
-        self._bind_hover(self.btn_primary, "accent_cta", "accent_hover")
-        self.btn_secondary = tk.Button(btn_box, text="", bg=c["button"], fg=c["fg"],
-                                       activebackground=c["button_hover"], activeforeground=c["fg"],
-                                       font=(self.family, 11), relief="flat", bd=0,
-                                       highlightthickness=1, highlightbackground=c["border"],
-                                       padx=18, pady=9, cursor="hand2")
-        self._bind_hover(self.btn_secondary, "button", "button_hover")
+        self.btn_primary = PillButton(
+            btn_box, text="", variant="primary",
+            font=(self.display_family, 11, "bold"), fg=c["accent_fg"], parent_bg=c["panel"],
+            grad=c["cta_grad"], hover_grad=c["cta_hover_grad"],
+            padx=22, pady=10, radius=14, min_width=126,
+        )
+        self.btn_secondary = PillButton(
+            btn_box, text="", variant="secondary",
+            font=(self.family, 10), fg=c["fg"], parent_bg=c["panel"],
+            fill=c["button"], hover_fill=c["button_hover"],
+            border=c["border"], hover_border=c["border_hover"],
+            padx=18, pady=9, radius=14,
+        )
 
         text_box = tk.Frame(row, bg=c["panel"])
-        text_box.pack(side="left", fill="both", expand=True, padx=(20, 16))
+        text_box.pack(side="left", fill="both", expand=True, padx=(18, 16))
         self._text_box = text_box
         self.phase_lbl = tk.Label(text_box, text=self._t("ready"), bg=c["panel"], fg=c["fg"],
-                                  font=(self.family, 16, "bold"), anchor="w", justify="left")
+                                  font=(self.display_family, 15, "bold"), anchor="w", justify="left")
         self.phase_lbl.pack(fill="x", anchor="w")
         self.sub_lbl = tk.Label(text_box, text="", bg=c["panel"], fg=c["muted"],
                                 font=(self.family, 10), anchor="w", justify="left")
         self.sub_lbl.pack(fill="x", anchor="w", pady=(3, 0))
 
         self.bar = tk.Canvas(footer, height=12, bg=c["panel"], highlightthickness=0)
-        self.bar.pack(fill="x", padx=24, pady=(0, 14))
+        self.bar.pack(fill="x", padx=14, pady=(0, 8))
         self.bar.bind("<Configure>", lambda _e: self._draw_bar())
 
         meta_bar = tk.Frame(self, bg=c["bg"])
@@ -1737,36 +2244,46 @@ class DFUGuideApp(tk.Tk):
 
         # 底部版本号与倒计时区优先占位，窗口变小时也不被正文挤掉。
         body.pack_forget()
-        footer.pack_forget()
+        footer_card.pack_forget()
         meta_bar.pack(side="bottom", fill="x", padx=28, pady=(0, 8))
-        footer.pack(side="bottom", fill="x", padx=26, pady=(12, 4))
+        footer_card.pack(side="bottom", fill="x", padx=26, pady=(12, 4))
         body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
 
     def _configure_info_tags(self):
         c = self.colors
-        self.info.tag_configure("h", font=(self.family, 14, "bold"), foreground=c["fg"],
+        self.info.tag_configure("h", font=(self.display_family, 13, "bold"), foreground=c["fg"],
                                 spacing1=10, spacing3=5)
-        self.info.tag_configure("p", font=(self.family, 12), foreground=c["text"],
+        self.info.tag_configure("p", font=(self.family, 11), foreground=c["text"],
                                 spacing1=2, spacing3=6)
         self.info.tag_configure("dim", font=(self.family, 10), foreground=c["muted"],
                                 spacing1=6, spacing3=6)
-        self.info.tag_configure("ok", font=(self.family, 12, "bold"), foreground=c["green"],
+        self.info.tag_configure("ok", font=(self.display_family, 11, "bold"), foreground=c["green"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("warn", font=(self.family, 12, "bold"), foreground=c["amber"],
+        self.info.tag_configure("warn", font=(self.display_family, 11, "bold"), foreground=c["amber"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("bad", font=(self.family, 12, "bold"), foreground=c["red"],
+        self.info.tag_configure("bad", font=(self.display_family, 11, "bold"), foreground=c["red"],
                                 spacing1=4, spacing3=6)
-        self.info.tag_configure("step", font=(self.family, 12), foreground=c["text"],
-                                lmargin1=8, lmargin2=24, spacing1=4, spacing3=5)
-        self.info.tag_configure("step_on", font=(self.family, 13, "bold"), foreground=c["yellow"],
-                                lmargin1=8, lmargin2=24, spacing1=5, spacing3=6)
-        self.info.tag_configure("mono", font=(self.mono, 11), foreground=c["mono_fg"],
+        self.info.tag_configure("step", font=(self.family, 11), foreground=c["text"],
+                                lmargin1=8, lmargin2=24, spacing1=5, spacing3=5)
+        self.info.tag_configure("step_on", font=(self.display_family, 12, "bold"), foreground=c["yellow"],
+                                lmargin1=8, lmargin2=24, spacing1=6, spacing3=6)
+        self.info.tag_configure("mono", font=(self.mono, 10), foreground=c["mono_fg"],
                                 lmargin1=12, lmargin2=12, spacing1=2, spacing3=5)
 
     def _screen_color(self, key_or_hex):
         if key_or_hex == "accent":
             return self.colors["screen_accent"]
         return self._resolve_color(key_or_hex)
+
+    def _aura_color(self, key):
+        mapping = {
+            "accent": "aura_accent",
+            "green": "aura_green",
+            "amber": "aura_amber",
+            "yellow": "aura_amber",
+            "red": "aura_red",
+        }
+        return self.colors[mapping.get(key, "aura_muted")]
 
     def _draw_phone(self):
         c = self.phone
@@ -1776,10 +2293,30 @@ class DFUGuideApp(tk.Tk):
         self._phone_glows.clear()
         self._phone_lines.clear()
         self._phone_labels.clear()
+        self._phone_callout_bgs.clear()
 
-        # Authentic iPhone X proportions with comfortable top & bottom breathing margin.
-        x0, y0, x1, y1 = 106, 16, 250, 376
+        # Authentic iPhone X proportions centered on a subtle futuristic product stage.
+        x0, y0, x1, y1 = 104, 18, 248, 376
         cx = (x0 + x1) // 2
+        cy = (y0 + y1) // 2
+
+        # Subtle futuristic dot-matrix tech stage backdrop
+        grid_col = pal["stage_grid"]
+        for gx in range(20, 340, 22):
+            for gy in range(20, 384, 22):
+                c.create_oval(gx - 1, gy - 1, gx + 1, gy + 1, fill=grid_col, outline="")
+
+        # Two-layer feathered ambient aura glow behind the iPhone X (reacts to state color)
+        aura_col = self._aura_color(self._screen_color_key)
+        aura_outer = _blend_hex(pal["panel"], aura_col, 0.45)
+        self._phone_aura_outer = c.create_oval(
+            cx - 122, cy - 166, cx + 122, cy + 166,
+            fill=aura_outer, outline="",
+        )
+        self._phone_aura = c.create_oval(
+            cx - 96, cy - 134, cx + 96, cy + 134,
+            fill=aura_col, outline="",
+        )
 
         # Soft layered ambient shadow
         rounded_rect(c, x0 - 7, y0 - 4, x1 + 7, y1 + 8, 38, fill=pal["phone_shadow"], outline="")
@@ -1787,7 +2324,7 @@ class DFUGuideApp(tk.Tk):
         rounded_rect(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, 34,
                      fill=pal["phone_steel"], outline=pal["phone_steel_hi"], width=1.5)
         # Four subtle iPhone X stainless-steel antenna breaks
-        for ay in (46, y1 - 32):
+        for ay in (48, y1 - 32):
             c.create_line(x0 - 3, ay, x0, ay, fill=pal["phone_antenna"], width=3)
             c.create_line(x1, ay, x1 + 3, ay, fill=pal["phone_antenna"], width=3)
 
@@ -1827,21 +2364,31 @@ class DFUGuideApp(tk.Tk):
         c.create_rectangle(bx + 14, by + 2, bx + 15, by + 4, fill="#94a3b8", outline="")
 
         # Device model tag near top of OLED screen
-        c.create_text(cx, sy0 + 40, text=self._device_identity, fill=pal["phone_screen_muted"],
+        c.create_text(cx, sy0 + 42, text=self._device_identity, fill=pal["phone_screen_muted"],
                       font=(self.mono, 8), width=120, justify="center")
 
-        # Center glowing tech status ring + bold status readout
-        ring_y = 194
+        # Center futuristic HUD telemetry arcs + glowing status ring
+        ring_y = 196
         ring_col = self._screen_color(self._screen_color_key)
-        c.create_oval(cx - 46, ring_y - 46, cx + 46, ring_y + 46,
+        c.create_oval(cx - 50, ring_y - 50, cx + 50, ring_y + 50,
                       fill=pal["phone_halo_bg"], outline=pal["phone_screen_border"], width=1)
+        self._screen_arc = c.create_arc(
+            cx - 46, ring_y - 46, cx + 46, ring_y + 46,
+            start=25, extent=130, style="arc",
+            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.5,
+        )
+        c.create_arc(
+            cx - 46, ring_y - 46, cx + 46, ring_y + 46,
+            start=205, extent=130, style="arc",
+            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.5,
+        )
         self._screen_ring = c.create_oval(
-            cx - 40, ring_y - 40, cx + 40, ring_y + 40,
-            fill="", outline=ring_col, width=2,
+            cx - 39, ring_y - 39, cx + 39, ring_y + 39,
+            fill="", outline=ring_col, width=2.2,
         )
         self._screen_text = c.create_text(
             cx, ring_y, text=self._screen_text_val,
-            fill=ring_col, font=(self.family, 12, "bold"), width=74, justify="center",
+            fill=ring_col, font=(self.display_family, 11, "bold"), width=72, justify="center",
         )
 
         # Authentic iPhone X Home Indicator pill at bottom of OLED screen
@@ -1863,16 +2410,33 @@ class DFUGuideApp(tk.Tk):
         hw_button(x0 - 8, 172, x0 - 3, 212, "voldown")
         hw_button(x1 + 3, 134, x1 + 8, 202, "side")
 
-        def callout(lx, ly, x_from, x_to, text, key):
+        def callout(side, ly, x_from, x_to, text, key):
             line = c.create_line(x_from, ly, x_to, ly, fill=pal["phone_btn_border"], width=1.5)
             self._phone_lines[key] = line
-            item = c.create_text(lx, ly, text=text, fill=pal["muted"], font=(self.family, 10),
-                                 anchor="e" if lx < cx else "w")
+            try:
+                tw = tkfont.Font(root=c, font=(self.family, 9, "bold")).measure(text)
+            except tk.TclError:
+                tw = len(text) * 9
+            pw = max(54, tw + 18)
+            ph = 24
+            if side == "left":
+                bx1 = x_from - 3
+                bx0 = max(6, bx1 - pw)
+            else:
+                bx0 = x_to + 3
+                bx1 = min(346, bx0 + pw)
+            bg_pill = rounded_rect(
+                c, bx0, ly - ph / 2, bx1, ly + ph / 2, ph / 2,
+                fill=pal["callout_bg"], outline=pal["border"], width=1,
+            )
+            self._phone_callout_bgs[key] = bg_pill
+            item = c.create_text((bx0 + bx1) / 2, ly, text=text, fill=pal["muted"],
+                                 font=(self.family, 9))
             self._phone_labels[key] = item
 
-        callout(x0 - 20, 140, x0 - 17, x0 - 9, self._t("vol_up"), "volup")
-        callout(x0 - 20, 192, x0 - 17, x0 - 9, self._t("vol_down"), "voldown")
-        callout(x1 + 20, 168, x1 + 9, x1 + 17, self._t("side_btn"), "side")
+        callout("left", 140, x0 - 20, x0 - 10, self._t("vol_up"), "volup")
+        callout("left", 192, x0 - 20, x0 - 10, self._t("vol_down"), "voldown")
+        callout("right", 168, x1 + 10, x1 + 20, self._t("side_btn"), "side")
         if self._highlight_keys:
             self.set_highlight(self._highlight_keys)
 
@@ -1888,10 +2452,13 @@ class DFUGuideApp(tk.Tk):
         else:
             mode = "recovery" if self.state == "intro" and self._has_recovery else self.mode
         name, code, color = self._mode_info(mode)
-        self.dot.delete("all")
-        self.dot.create_oval(1, 1, 15, 15, fill="", outline=color, width=1.5)
-        self.dot.create_oval(4, 4, 12, 12, fill=color, outline="")
-        self.status_lbl.config(text=f"{name}  {code}", fg=color)
+        c = self.colors
+        self._status_pill.update_status(
+            name=name, code=code, color=color,
+            parent_bg=c["bg"], pill_bg=c["pill_bg"], border=c["border"],
+            font_name=(self.display_family, 10, "bold"),
+            font_code=(self.mono, 9),
+        )
 
     # ---------- 状态检测 ----------
 
@@ -1999,7 +2566,7 @@ class DFUGuideApp(tk.Tk):
             text=text,
             fg=self.colors["banner_fg"] if banner else col,
             bg=col if banner else self.colors["panel"],
-            font=(self.family, 18 if banner else 16, "bold"),
+            font=(self.display_family, 17 if banner else 15, "bold"),
             padx=12 if banner else 0,
             pady=4 if banner else 0,
         )
@@ -2019,21 +2586,46 @@ class DFUGuideApp(tk.Tk):
 
     def _draw_bar(self):
         c = self.bar
+        pal = self.colors
         c.delete("all")
         width = max(c.winfo_width(), 1)
         height = max(c.winfo_height(), 10)
         y0, y1 = 2, height - 2
-        r = max(2, (y1 - y0) / 2)
-        rounded_rect(c, 0, y0, width, y1, r, fill=self.colors["panel2"], outline="")
+        r = max(2.0, (y1 - y0) / 2.0)
+        rounded_rect(c, 0, y0, width, y1, r, fill=pal["panel2"], outline="")
         filled = int(width * self._bar_frac)
         if filled > 4:
-            rounded_rect(c, 0, y0, filled, y1, r,
-                         fill=self._resolve_color(self._bar_color_key), outline="")
+            grad_map = {
+                "accent": pal["grad_bar"],
+                "green": pal["green_grad"],
+                "amber": pal["amber_grad"],
+                "yellow": pal["amber_grad"],
+                "red": pal["red_grad"],
+            }
+            stops = grad_map.get(self._bar_color_key) or (self._resolve_color(self._bar_color_key),)
+            _draw_gradient_pill(c, 0, y0, filled, y1, r, stops, outline="", gloss=False)
+            # Bright leading highlight dot at active progress tip
+            if filled > r * 2:
+                tip_col = _blend_hex(stops[-1], "#ffffff", 0.55)
+                c.create_oval(filled - r * 1.4, y0 + 1.5, filled - 1.5, y1 - 1.5, fill=tip_col, outline="")
 
     def _set_screen(self, text, color=None):
         self._screen_text_val = text
         self._screen_color_key = color or "muted"
         col = self._screen_color(self._screen_color_key)
+        aura_col = self._aura_color(self._screen_color_key)
+        if self._phone_aura_outer is not None:
+            self.phone.itemconfigure(
+                self._phone_aura_outer,
+                fill=_blend_hex(self.colors["panel"], aura_col, 0.45),
+            )
+        if self._phone_aura is not None:
+            self.phone.itemconfigure(self._phone_aura, fill=aura_col)
+        if self._screen_arc is not None:
+            self.phone.itemconfigure(
+                self._screen_arc,
+                outline=_blend_hex(col, self.colors["phone_halo_bg"], 0.45),
+            )
         if self._screen_ring is not None:
             self.phone.itemconfigure(self._screen_ring, outline=col)
         if self._screen_text is not None:
@@ -2057,10 +2649,18 @@ class DFUGuideApp(tk.Tk):
             if line is not None:
                 self.phone.itemconfigure(line, fill=pal["yellow"] if active else pal["phone_btn_border"],
                                          width=2.5 if active else 1.5)
+            bg_pill = self._phone_callout_bgs.get(key)
+            if bg_pill is not None:
+                self.phone.itemconfigure(
+                    bg_pill,
+                    fill=pal["callout_active_bg"] if active else pal["callout_bg"],
+                    outline=pal["yellow"] if active else pal["border"],
+                    width=1.5 if active else 1,
+                )
             self.phone.itemconfigure(
                 self._phone_labels[key],
                 fill=pal["yellow"] if active else pal["muted"],
-                font=(self.family, 10, "bold") if active else (self.family, 10),
+                font=(self.display_family, 9, "bold") if active else (self.family, 9),
             )
 
     # ---------- 首页 ----------
@@ -2749,6 +3349,8 @@ class DFUGuideApp(tk.Tk):
         watcher, _win_restore_watcher = _win_restore_watcher, None
         if watcher is not None:
             watcher.stop()
+        _destroy_windows_hicons(self._win_hicons)
+        self._win_hicons = ()
         self.destroy()
 
 
@@ -2775,6 +3377,7 @@ def main():
         if len(args) == 2 and args[0] == "--exit-recovery" and args[1].isascii() and args[1].isdecimal():
             from win_recovery import exit_recovery
             return 0 if exit_recovery(int(args[1])) else 1
+        _set_windows_app_id()
     if sys.argv[1:] == ["--check"]:
         print(detect_mode())
         return 0
