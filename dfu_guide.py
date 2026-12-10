@@ -1134,7 +1134,7 @@ def _read_app_version():
                 return ver
         except OSError:
             pass
-    return "1.2.3"
+    return "1.2.4"
 
 
 APP_VERSION = _read_app_version()
