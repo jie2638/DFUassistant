@@ -4,10 +4,12 @@
 
 # DFUassistant
 
+**简体中文** | [English](README.en.md)
+
 USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或抹除设备。
 
 - **支持机型**：采用「侧边键 + 音量减」两步 DFU 按键序列的现代 iPhone（iPhone 8／8 Plus、X 至 17 系列、Air、SE 第 2／3 代，以及后续 A11 及更新芯片机型）；不支持 iPhone 7 及更早带物理 Home 键组合的机型。恢复模式机型识别结合 [libirecovery 设备表](https://github.com/libimobiledevice/libirecovery/blob/1.3.1/src/libirecovery.c) 与芯片能力判断。
-- **界面特性**：支持简体中文 / English 切换，支持跟随系统 / 浅色 / 深色主题切换并自动记忆设置。
+- **界面特性**：圆角科技风界面，内置「连接设备 → 恢复模式 → DFU 模式」3 步进度指示器与 iPhone X 外观演示机；支持简体中文 / English 实时切换，支持跟随系统 / 浅色 / 深色主题切换并自动记忆设置。
 - **使用流程**：
   1. 用数据线连接一台 iPhone，解锁后信任此电脑。
   2. 点击「进入恢复模式」（已在恢复模式可直接开始引导，或参考 [Apple 官方步骤手动进入恢复模式](https://support.apple.com/118106)）。
@@ -28,7 +30,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 - **DFU 识别**：除标准 DFU（`05AC:1227`）外，通过 Windows SetupAPI 直接关联识别 `Apple KIS（05AC:1881）` 与子设备 `Apple RSM（KIS\VID_05AC&PID_0001）` 父子设备链，并结合 `MobileDevice.dll` 设备通知确认 DFU；设备已在 DFU 时重开软件也可直接识别。
 - **恢复模式切换与退出**：自动进入恢复模式的等待上限为 **25 秒**，底部倒计时与进度条实时显示剩余秒数；确认进入恢复模式后立即静默将 NVRAM `auto-boot` 恢复为 `true`（不触发重启），并在恢复模式界面提供一键「**退出恢复模式**」按钮，防止中途退出导致恢复模式循环。
-- **外观与配置**：跟随系统模式读取 Windows 注册表 `AppsUseLightTheme` 并同步切换窗口标题栏深浅色；配置文件位于 `%APPDATA%\DFUassistant\settings.json`。
+- **外观与配置**：启用 Windows 高分屏（HiDPI）适配，支持原生窗口标题栏 Logo 与深浅配色同步；跟随系统模式读取 Windows 注册表 `AppsUseLightTheme`；配置文件位于 `%APPDATA%\DFUassistant\settings.json`。
 
 ### 构建与测试（Windows）
 
