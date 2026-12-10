@@ -183,6 +183,11 @@ STRINGS = {
         "note_rejected": "设备拒绝进入恢复模式。",
         "note_timeout": "恢复模式请求超时。",
         "note_unconfirmed": "未检测到这台设备进入恢复模式。",
+        "manual_rec_title": "也可手动进入恢复模式：",
+        "manual_rec_step1": "1. 保持数据线连接电脑，快速按一下「音量 +」后松开",
+        "manual_rec_step2": "2. 立即快速按一下「音量 −」后松开",
+        "manual_rec_step3": "3. 立刻按住「侧边键」不松，直到屏幕出现「电脑与数据线」图标（约 15–20 秒，看到苹果 Logo 也不要松手）",
+        "manual_rec_footer": "进入恢复模式后，助手会自动识别并显示「开始两步引导」。",
         "start_multi_recovery": "检测到多台恢复模式设备。请只保留要引导的手机。",
         "start_changed": "设备已变化，请重试。",
         "start_unknown_model": "无法确认兼容机型。",
@@ -291,6 +296,11 @@ STRINGS = {
         "note_rejected": "Device rejected entering Recovery Mode.",
         "note_timeout": "Recovery Mode request timed out.",
         "note_unconfirmed": "Did not detect this device entering Recovery Mode.",
+        "manual_rec_title": "Or enter Recovery Mode manually:",
+        "manual_rec_step1": "1. Keep USB connected. Quickly press and release Volume +",
+        "manual_rec_step2": "2. Immediately press and release Volume −",
+        "manual_rec_step3": "3. Press and hold the Side button until the Connect to Computer screen appears (~15–20s; keep holding past the Apple logo)",
+        "manual_rec_footer": "Once in Recovery Mode, this app will detect it automatically and show \"Start Two-Step Guide\".",
         "start_multi_recovery": "Multiple recovery devices detected. Keep only the target iPhone connected.",
         "start_changed": "Device changed. Please try again.",
         "start_unknown_model": "Unable to verify a compatible model.",
@@ -921,6 +931,59 @@ def _read_global_status():
     return _mode_from_pids(pids), has_recovery, targets if has_recovery else ()
 
 
+def _linux_enter_recovery_with_handshake(udid):
+    """Enter recovery via libimobiledevice with a paired SSL handshake (required on iOS 16+)."""
+    import ctypes as c
+    from ctypes.util import find_library
+
+    candidates = []
+    found = find_library("imobiledevice-1.0") or find_library("imobiledevice")
+    if found:
+        candidates.append(found)
+    candidates.extend(("libimobiledevice-1.0.so.6", "libimobiledevice.so.6"))
+    lib = None
+    for name in dict.fromkeys(candidates):
+        try:
+            lib = c.CDLL(name)
+            break
+        except OSError:
+            continue
+    if lib is None:
+        return False
+    try:
+        idevice_new = lib.idevice_new
+        idevice_new.argtypes = (c.POINTER(c.c_void_p), c.c_char_p)
+        idevice_new.restype = c.c_int
+        idevice_free = lib.idevice_free
+        idevice_free.argtypes = (c.c_void_p,)
+        idevice_free.restype = c.c_int
+        lockdown_new = lib.lockdownd_client_new_with_handshake
+        lockdown_new.argtypes = (c.c_void_p, c.POINTER(c.c_void_p), c.c_char_p)
+        lockdown_new.restype = c.c_int
+        lockdown_enter = lib.lockdownd_enter_recovery
+        lockdown_enter.argtypes = (c.c_void_p,)
+        lockdown_enter.restype = c.c_int
+        lockdown_free = lib.lockdownd_client_free
+        lockdown_free.argtypes = (c.c_void_p,)
+        lockdown_free.restype = c.c_int
+    except AttributeError:
+        return False
+
+    dev = c.c_void_p()
+    if idevice_new(c.byref(dev), udid.encode("ascii")) != 0 or not dev:
+        return False
+    client = c.c_void_p()
+    try:
+        if lockdown_new(dev, c.byref(client), b"dfuassistant") != 0 or not client:
+            return False
+        try:
+            return lockdown_enter(client) == 0
+        finally:
+            lockdown_free(client)
+    finally:
+        idevice_free(dev)
+
+
 def _send_linux_recovery():
     cli, info, enter = map(shutil.which, ("idevice_id", "ideviceinfo", "ideviceenterrecovery"))
     if not all((cli, info, enter)):
@@ -955,10 +1018,13 @@ def _send_linux_recovery():
         return "model", product, None
     result = subprocess.run([enter, udid], capture_output=True, text=True,
                             errors="replace", timeout=AUTO_RECOVERY_TIMEOUT_SECONDS)
-    # Some older releases print an error but still exit zero.
+    # Some older releases print an error but still exit zero; Ubuntu's 1.3.0 CLI
+    # also omits the SSL handshake required by iOS 16+, so fall back to ctypes.
     rejected = result.returncode or any(
         "Failed to enter recovery mode." in output for output in (result.stdout, result.stderr)
     )
+    if rejected and _linux_enter_recovery_with_handshake(udid):
+        rejected = False
     return ("rejected" if rejected else "sent"), product, int(value)
 
 
@@ -1142,6 +1208,7 @@ class DFUGuideApp(tk.Tk):
         self._done_notes = ()
         self._intro_note = None
         self._intro_note_level = "ok"
+        self._show_manual_recovery = False
         self._phone_buttons = {}
         self._phone_labels = {}
         self._screen_text = None
@@ -1303,7 +1370,11 @@ class DFUGuideApp(tk.Tk):
         self._draw_phone()
         self._refresh_status()
         if self.state == "intro":
-            self.show_intro(note=self._intro_note, note_level=self._intro_note_level)
+            self.show_intro(
+                note=self._intro_note,
+                note_level=self._intro_note_level,
+                manual_recovery=self._show_manual_recovery,
+            )
         elif self.state == "busy":
             self.title_lbl.configure(text=self._t("auto_title"))
             self._set_info([(self._t("auto_keep_usb"), "p")])
@@ -1767,7 +1838,7 @@ class DFUGuideApp(tk.Tk):
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
         self.show_intro()
 
-    def show_intro(self, note=None, note_level="ok"):
+    def show_intro(self, note=None, note_level="ok", manual_recovery=False):
         self._stop_guide_watch()
         self._seq += 1
         self._auto_token += 1
@@ -1776,6 +1847,7 @@ class DFUGuideApp(tk.Tk):
         self._done_kind = None
         self._intro_note = note
         self._intro_note_level = note_level
+        self._show_manual_recovery = bool(manual_recovery and not self._has_recovery and self.mode != "dfu")
         self.state = "intro"
         self._set_buttons(None, None)
         self._set_bar(0.0, "accent")
@@ -1809,11 +1881,29 @@ class DFUGuideApp(tk.Tk):
         elif self.mode == "normal":
             title, screen, color = self._t("intro_normal_title"), self._t("intro_normal_screen"), "accent"
             primary = (self._t("btn_enter_recovery"), self.start_auto_recovery)
-            blocks.append((self._t("intro_normal_hint"), "p"))
-            blocks.append((self._t("supported_text"), "dim"))
+            if self._show_manual_recovery:
+                blocks.extend([
+                    (self._t("manual_rec_title"), "h"),
+                    (self._t("manual_rec_step1"), "step"),
+                    (self._t("manual_rec_step2"), "step"),
+                    (self._t("manual_rec_step3"), "step"),
+                    (self._t("manual_rec_footer"), "dim"),
+                ])
+            else:
+                blocks.append((self._t("intro_normal_hint"), "p"))
+                blocks.append((self._t("supported_text"), "dim"))
         else:
             title, screen, color = self._t("intro_none_title"), self._t("intro_none_screen"), "muted"
-            blocks.append((self._t("intro_none_hint"), "p"))
+            if self._show_manual_recovery:
+                blocks.extend([
+                    (self._t("manual_rec_title"), "h"),
+                    (self._t("manual_rec_step1"), "step"),
+                    (self._t("manual_rec_step2"), "step"),
+                    (self._t("manual_rec_step3"), "step"),
+                    (self._t("manual_rec_footer"), "dim"),
+                ])
+            else:
+                blocks.append((self._t("intro_none_hint"), "p"))
             if self.mode == "unknown":
                 title = self._t("intro_unknown_title")
         self.title_lbl.config(text=title)
@@ -1923,7 +2013,11 @@ class DFUGuideApp(tk.Tk):
             "timeout": self._t("note_timeout"),
             "unconfirmed": self._t("note_unconfirmed"),
         }
-        self.show_intro(note=notes.get(status, notes["service"]), note_level="warn")
+        self.show_intro(
+            note=notes.get(status, notes["service"]),
+            note_level="warn",
+            manual_recovery=(status != "unsupported"),
+        )
 
     # ---------- 两步引导 ----------
 

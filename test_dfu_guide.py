@@ -59,6 +59,7 @@ class UsbProbeTests(unittest.TestCase):
     def test_linux_reports_lockdown_rejection(self):
         udid = "00008020-001A2B3C4D5E6F78"
         with (patch.object(guide.shutil, "which", side_effect=lambda name: name),
+              patch.object(guide, "_linux_enter_recovery_with_handshake", return_value=False) as hs,
               patch.object(guide.subprocess, "run", side_effect=[
                   SimpleNamespace(returncode=0, stdout=udid),
                   SimpleNamespace(returncode=0, stdout="iPhone10,6"),
@@ -68,6 +69,20 @@ class UsbProbeTests(unittest.TestCase):
             self.assertEqual(guide._send_linux_recovery(), ("rejected", "iPhone10,6", 123))
             # Original UDID casing must be preserved for libimobiledevice/usbmuxd.
             self.assertEqual(run.call_args.args[0], ["ideviceenterrecovery", udid])
+            hs.assert_called_once_with(udid)
+
+    def test_linux_handshake_fallback_recovers_after_cli_rejection(self):
+        udid = "00008020-001A2B3C4D5E6F78"
+        with (patch.object(guide.shutil, "which", side_effect=lambda name: name),
+              patch.object(guide, "_linux_enter_recovery_with_handshake", return_value=True) as hs,
+              patch.object(guide.subprocess, "run", side_effect=[
+                  SimpleNamespace(returncode=0, stdout=udid),
+                  SimpleNamespace(returncode=0, stdout="iPhone10,6"),
+                  SimpleNamespace(returncode=0, stdout="123"),
+                  SimpleNamespace(returncode=1, stdout="", stderr="Failed to enter recovery mode."),
+              ])):
+            self.assertEqual(guide._send_linux_recovery(), ("sent", "iPhone10,6", 123))
+            hs.assert_called_once_with(udid)
 
     def test_linux_auto_pairs_before_reading_lockdown(self):
         udid = "00008020-001A2B3C4D5E6F78"
@@ -482,6 +497,32 @@ class GuideFlowTests(unittest.TestCase):
         self.app._handle_event(("sys_theme", "light"))
         self.assertEqual(self.app.resolved_theme, "light")
         self.assertEqual(self.app.colors["bg"], guide.THEMES["light"]["bg"])
+
+    def test_auto_recovery_failure_shows_manual_recovery_steps_both_platforms(self):
+        self.status.return_value = ("normal", False, ())
+        self.app._rescan()
+        for win_flag in (False, True):
+            with (self.subTest(windows=win_flag),
+                  patch.object(guide, "WINDOWS", win_flag),
+                  patch.object(guide.threading, "Thread")):
+                self.app.set_language("zh")
+                self.app.start_auto_recovery()
+                self.app._handle_auto_event(("auto_result", self.app._auto_token, "rejected"))
+                info_zh = self.app.info.get("1.0", "end")
+                self.assertIn("也可手动进入恢复模式", info_zh)
+                self.assertIn("音量 +", info_zh)
+                self.assertIn("音量 −", info_zh)
+                self.assertIn("侧边键", info_zh)
+                # Switching to English preserves and translates the manual recovery steps.
+                self.app.set_language("en")
+                info_en = self.app.info.get("1.0", "end")
+                self.assertIn("Or enter Recovery Mode manually:", info_en)
+                self.assertIn("Volume +", info_en)
+                # Unsupported model must NOT show the Face ID manual recovery steps.
+                self.app.set_language("zh")
+                self.app.start_auto_recovery()
+                self.app._handle_auto_event(("auto_result", self.app._auto_token, "unsupported"))
+                self.assertNotIn("也可手动进入恢复模式", self.app.info.get("1.0", "end"))
 
     def test_auto_recovery_wait_shows_20s_countdown_on_windows(self):
         self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 20)

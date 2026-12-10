@@ -22,7 +22,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 - **系统要求**：Windows 10 / 11 x64。
 - **驱动依赖**：需要本机安装 **Apple Mobile Device Support x64**（或 iTunes / Apple Devices）。
-- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.2-win.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
+- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.3-win.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
 
 ### 检测与引导特性
 
@@ -52,7 +52,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 - **安装方式**：
   - `.deb` 安装（推荐）：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载后执行：
     ```bash
-    sudo apt install ./DFUassistant-1.2.2-linux.deb
+    sudo apt install ./DFUassistant-1.2.3-linux.deb
     ```
     按 Debian 打包规范，`.deb` 会安装应用菜单入口（`/usr/share/applications/dfuassistant.desktop`）与全套 `hicolor` 图标并自动刷新缓存，可在系统应用菜单中搜索「DFU 引导助手」或「DFU Assistant」启动（不直接写入用户桌面目录；如需桌面快捷方式可手动复制该 `.desktop` 文件至桌面并赋予可执行权限）。
   - 脚本安装：仓库根目录执行 `bash install.sh`。
@@ -60,7 +60,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 ### 检测与引导特性
 
 - **DFU 与恢复模式检测**：基于 `/sys/bus/usb/devices`（`sysfs`）与内核 Netlink uevent 监听，同时识别标准 DFU（`05AC:1227`）以及 `Apple Debug USB / KIS DFU（05AC:1881）`（支持跨 USB 端口重枚举确认）。
-- **自动进入恢复模式与辅助重启**：通过 `libimobiledevice`（自动保留原始 UDID 大小写并在未配对时自动触发 `idevicepair pair`）与 `irecovery` 实现恢复模式切换与第 2.5 秒辅助重启；自动进入恢复模式等待上限为 **20 秒** 并实时显示倒计时。`.deb` 安装包自带 `/lib/udev/rules.d/60-dfuassistant.rules` 权限规则，安装后无需 `sudo` 即可正常访问 Recovery／DFU／KIS 设备。
+- **自动进入恢复模式与辅助重启**：通过 `libimobiledevice`（自动保留原始 UDID 大小写、未配对时自动触发 `idevicepair pair`，并在 Ubuntu `ideviceenterrecovery` 被 iOS 16+ 拒绝时自动回退调用 `libimobiledevice-1.0.so.6` 的 `lockdownd_client_new_with_handshake` + `lockdownd_enter_recovery` 完成加密握手）与 `irecovery` 实现恢复模式切换与第 2.5 秒辅助重启；若自动切换失败，双系统均会在界面直接展示手动进入恢复模式的 3 步按键指引。自动进入恢复模式等待上限为 **20 秒** 并实时显示倒计时。`.deb` 安装包自带 `/lib/udev/rules.d/60-dfuassistant.rules` 权限规则，安装后无需 `sudo` 即可正常访问 Recovery／DFU／KIS 设备。
 - **外观与配置**：完整支持新 Logo、中英文切换与主题切换；跟随系统模式依次检测 `gsettings`（GNOME）与 `~/.config/kdeglobals`（KDE）；配置文件位于 `~/.config/dfuassistant/settings.json`。
 
 ### 构建与测试（Linux）
