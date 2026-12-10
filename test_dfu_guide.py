@@ -55,7 +55,7 @@ class UsbProbeTests(unittest.TestCase):
             self.assertIsNone(guide._find_recovery_target(123, {TARGET}))
 
     def test_linux_reports_lockdown_rejection(self):
-        udid = "a" * 40
+        udid = "00008020-001A2B3C4D5E6F78"
         with (patch.object(guide.shutil, "which", side_effect=lambda name: name),
               patch.object(guide.subprocess, "run", side_effect=[
                   SimpleNamespace(returncode=0, stdout=udid),
@@ -64,7 +64,23 @@ class UsbProbeTests(unittest.TestCase):
                   SimpleNamespace(returncode=0, stdout="", stderr="Failed to enter recovery mode."),
               ]) as run):
             self.assertEqual(guide._send_linux_recovery(), ("rejected", "iPhone10,6", 123))
+            # Original UDID casing must be preserved for libimobiledevice/usbmuxd.
             self.assertEqual(run.call_args.args[0], ["ideviceenterrecovery", udid])
+
+    def test_linux_auto_pairs_before_reading_lockdown(self):
+        udid = "00008020-001A2B3C4D5E6F78"
+        with (patch.object(guide.shutil, "which", side_effect=lambda name: name),
+              patch.object(guide.subprocess, "run", side_effect=[
+                  SimpleNamespace(returncode=0, stdout=udid),
+                  SimpleNamespace(returncode=1, stdout=""),  # First ProductType fails (unpaired)
+                  SimpleNamespace(returncode=0, stdout="SUCCESS: Paired"),  # idevicepair pair
+                  SimpleNamespace(returncode=0, stdout="iPhone10,6"),  # Retry ProductType succeeds
+                  SimpleNamespace(returncode=0, stdout="123"),  # UniqueChipID
+                  SimpleNamespace(returncode=0, stdout="", stderr=""),  # ideviceenterrecovery
+              ]) as run):
+            self.assertEqual(guide._send_linux_recovery(), ("sent", "iPhone10,6", 123))
+            self.assertEqual(run.call_args_list[2].args[0], ["idevicepair", "-u", udid, "pair"])
+            self.assertEqual(run.call_args_list[5].args[0], ["ideviceenterrecovery", udid])
 
     def test_ecid_is_read_only_from_original_recovery_enumeration(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -97,12 +113,16 @@ class UsbProbeTests(unittest.TestCase):
                 self.assertEqual(guide._probe_usb_port(port), guide.UsbReading("recovery", 3))
                 (port / "idProduct").write_text("1227\n")
                 self.assertEqual(guide._probe_usb_port(port), guide.UsbReading("dfu", 3))
+                (port / "idProduct").write_text("1881\n")
+                self.assertEqual(guide._probe_usb_port(port), guide.UsbReading("dfu", 3))
+                self.assertEqual(guide.detect_mode(), "dfu")
                 root.rename(Path(directory) / "unavailable")
                 self.assertEqual(guide._probe_usb_port(port).mode, "unknown")
 
     def test_kernel_events_match_target_port_and_device(self):
         self.assertEqual(guide._target_usb_event(usb_event("remove"), TARGET), "remove")
         self.assertEqual(guide._target_usb_event(usb_event("add"), TARGET), "dfu")
+        self.assertEqual(guide._target_usb_event(usb_event("add", product="5ac/1881/300"), TARGET), "dfu")
         self.assertIsNone(guide._target_usb_event(usb_event("remove", devnum=2), TARGET))
         self.assertIsNone(guide._target_usb_event(usb_event("remove", devtype="usb_interface"), TARGET))
         self.assertIsNone(guide._target_usb_event(usb_event("add", target=OTHER), TARGET))
@@ -466,24 +486,32 @@ class GuideFlowTests(unittest.TestCase):
             self.assertEqual(self.app.count_lbl["text"], "17")
             self.assertIn("20 秒", self.app.sub_lbl["text"])
 
-    def test_linux_guidance_keeps_v110_behavior(self):
-        self.assertEqual(guide.LINUX_AUTO_RECOVERY_POLL_SECONDS, 15)
-        self.assertEqual(guide._mode_from_pids({"1881"}), "none")
+    def test_linux_guidance_supports_kis_dfu_and_clean_hints(self):
         self.status.return_value = ("normal", False, ())
         self.app._rescan()
         with patch.object(guide.threading, "Thread"):
             self.app.start_auto_recovery()
-            self.app._handle_auto_event(("auto_wait", self.app._auto_token))
+            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
+            self.assertEqual(self.app.count_lbl["text"], "20")
             self.app.advance_to(3.1)
-            self.assertEqual(self.app.count_lbl["text"], "…")
-            self.assertEqual(self.app.sub_lbl["text"], "")
-        # Linux failure screen keeps the v1.1.0 hint without Windows driver wording.
+            self.assertEqual(self.app.count_lbl["text"], "17")
+        # Cross-port KIS DFU (05ac:1881) confirms DFU once recovery port disconnects.
         self.status.return_value = ("recovery", True, (TARGET,))
         self.app._rescan()
         self.read.return_value = guide.UsbReading("recovery", 3)
-        self.start()
-        self.read.return_value = guide.UsbReading("none")
-        self.app.advance_to(35)
+        with patch.object(guide, "_linux_dfu_devices", return_value=set()) as linux_dfu:
+            self.start()
+            self.read.return_value = guide.UsbReading("none")
+            linux_dfu.return_value = {("1-9", 11)}
+            self.app.advance_to(6.0)
+            self.assert_success()
+        # Linux failure screen keeps clean hint without Windows driver wording.
+        self.app._rescan()
+        self.read.return_value = guide.UsbReading("recovery", 3)
+        with patch.object(guide, "_linux_dfu_devices", return_value=set()):
+            self.start()
+            self.read.return_value = guide.UsbReading("none")
+            self.app.advance_to(40)
         info = self.app.info.get("1.0", "end")
         self.assertIn("请检查数据线和 USB 端口。", info)
         self.assertNotIn("Apple Mobile Device Support", info)

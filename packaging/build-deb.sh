@@ -25,6 +25,28 @@ install -Dm644 "$root/packaging/dfuassistant.desktop" "$stage/usr/share/applicat
 install -Dm644 "$root/packaging/dfuassistant.png" "$stage/usr/share/icons/hicolor/256x256/apps/dfuassistant.png"
 install -Dm644 "$root/packaging/dfuassistant.svg" "$stage/usr/share/icons/hicolor/scalable/apps/dfuassistant.svg"
 install -Dm644 "$root/README.md" "$stage/usr/share/doc/dfuassistant/README.md"
+mkdir -p "$stage/lib/udev/rules.d"
+cat > "$stage/lib/udev/rules.d/60-dfuassistant.rules" <<'EOF'
+# DFUassistant: allow logged-in desktop users to access Apple Recovery/DFU/KIS USB devices
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1227", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1280", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1281", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1282", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1283", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="1881", MODE="0660", TAG+="uaccess"
+EOF
+cat > "$stage/DEBIAN/postinst" <<'EOF'
+#!/bin/sh
+set -e
+if command -v udevadm >/dev/null 2>&1; then
+    udevadm control --reload-rules || true
+    udevadm trigger --subsystem-match=usb --attr-match=idVendor=05ac || true
+fi
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl restart usbmuxd.service 2>/dev/null || true
+fi
+EOF
+chmod 0755 "$stage/DEBIAN/postinst"
 mkdir -p "$stage/usr/bin"
 cat > "$stage/usr/bin/dfuassistant" <<'EOF'
 #!/bin/sh

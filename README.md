@@ -22,7 +22,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 - **系统要求**：Windows 10 / 11 x64。
 - **驱动依赖**：需要本机安装 **Apple Mobile Device Support x64**（或 iTunes / Apple Devices）。
-- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.0-win-x64-setup.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
+- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.1-win-x64-setup.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
 
 ### 检测与引导特性
 
@@ -52,14 +52,15 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 - **安装方式**：
   - `.deb` 安装（推荐）：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载后执行：
     ```bash
-    sudo apt install ./dfuassistant_1.2.0-1_all.deb
+    sudo apt install ./dfuassistant_1.2.1-1_all.deb
     ```
   - 脚本安装：仓库根目录执行 `bash install.sh`。
 
 ### 检测与引导特性
 
-- **引导与检测逻辑**：沿用已在实机验证的 `v1.1.0` 逻辑，基于 `/sys/bus/usb/devices`（`sysfs`）与内核 Netlink uevent 监听目标端口，并通过 `libimobiledevice` / `irecovery` 执行恢复模式切换与辅助重启；自动进入恢复模式等待上限为 **15 秒**。
-- **外观与配置**：完整保留 `v1.2.0` 的新 Logo、中英文切换与主题切换；跟随系统模式依次检测 `gsettings`（GNOME）与 `~/.config/kdeglobals`（KDE）；配置文件位于 `~/.config/dfuassistant/settings.json`。
+- **DFU 与恢复模式检测**：基于 `/sys/bus/usb/devices`（`sysfs`）与内核 Netlink uevent 监听，同时识别标准 DFU（`05AC:1227`）以及 `Apple Debug USB / KIS DFU（05AC:1881）`（支持跨 USB 端口重枚举确认）。
+- **自动进入恢复模式与辅助重启**：通过 `libimobiledevice`（自动保留原始 UDID 大小写并在未配对时自动触发 `idevicepair pair`）与 `irecovery` 实现恢复模式切换与第 2.5 秒辅助重启；自动进入恢复模式等待上限为 **20 秒** 并实时显示倒计时。`.deb` 安装包自带 `/lib/udev/rules.d/60-dfuassistant.rules` 权限规则，安装后无需 `sudo` 即可正常访问 Recovery／DFU／KIS 设备。
+- **外观与配置**：完整支持新 Logo、中英文切换与主题切换；跟随系统模式依次检测 `gsettings`（GNOME）与 `~/.config/kdeglobals`（KDE）；配置文件位于 `~/.config/dfuassistant/settings.json`。
 
 ### 构建与测试（Linux）
 

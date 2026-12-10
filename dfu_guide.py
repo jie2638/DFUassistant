@@ -644,6 +644,8 @@ def _probe_usb_port(port):
             return UsbReading("unknown")
         if not re.fullmatch(r"[0-9a-f]{4}", vid) or not re.fullmatch(r"[0-9a-f]{4}", pid):
             return UsbReading("unknown")
+        if vid == APPLE_VID and pid == PID_KIS:
+            return UsbReading("dfu", devnum)
         return UsbReading(USB_MODES.get(pid, "other") if vid == APPLE_VID else "other", devnum)
     except FileNotFoundError:
         # Missing attributes on a still-present node are not a disconnect.
@@ -751,7 +753,7 @@ def _target_usb_event(data, target):
                 return "remove"
         elif action == "add":
             vid, pid, *_ = fields.get("PRODUCT", "").split("/")
-            if (int(vid, 16), int(pid, 16)) == (int(APPLE_VID, 16), int(PID_DFU, 16)):
+            if int(vid, 16) == int(APPLE_VID, 16) and int(pid, 16) in (int(PID_DFU, 16), int(PID_KIS, 16)):
                 return "dfu"
     except ValueError:
         pass
@@ -791,6 +793,27 @@ def _pids_from_lsusb():
     return {m.lower() for m in re.findall(r"ID\s+05ac:([0-9a-fA-F]{4})", out)}
 
 
+def _linux_dfu_devices():
+    found = set()
+    try:
+        for port in USB_ROOT.iterdir():
+            if not USB_PORT.fullmatch(port.name):
+                continue
+            reading = _probe_usb_port(port)
+            if reading.mode == "dfu" and reading.devnum is not None:
+                found.add((port.name, reading.devnum))
+    except OSError:
+        pass
+    return found
+
+
+def _linux_target_dfu(preexisting, reading):
+    if WINDOWS or reading.mode not in ("none", "other"):
+        return False
+    current = _linux_dfu_devices()
+    return bool(current - preexisting)
+
+
 def _detected_pids():
     if WINDOWS:
         try:
@@ -804,7 +827,10 @@ def _detected_pids():
     pids = _pids_from_sysfs()
     if pids is None:
         pids = _pids_from_lsusb()
-    return pids or set()
+    pids = set(pids or ())
+    if PID_KIS in pids:
+        pids.add(PID_DFU)
+    return pids
 
 
 def _mode_from_pids(pids):
@@ -843,12 +869,24 @@ def _send_linux_recovery():
     result = subprocess.run([cli, "-l"], capture_output=True, text=True, errors="replace", timeout=5)
     if result.returncode:
         return "service", "", None
-    udids = {line.strip().lower() for line in result.stdout.splitlines()
-             if re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16})", line.strip())}
-    if len(udids) != 1:
-        return ("multiple" if udids else "device"), "", None
-    udid = udids.pop()
+    seen = {}
+    for line in result.stdout.splitlines():
+        raw = line.strip()
+        if re.fullmatch(r"(?:[0-9a-fA-F]{40}|[0-9a-fA-F]{8}-[0-9a-fA-F]{16})", raw):
+            seen.setdefault(raw.lower(), raw)
+    if len(seen) != 1:
+        return ("multiple" if seen else "device"), "", None
+    udid = next(iter(seen.values()))
     product = _lockdown_value(info, udid, "ProductType")
+    if not product:
+        pair = shutil.which("idevicepair")
+        if pair:
+            try:
+                subprocess.run([pair, "-u", udid, "pair"], capture_output=True,
+                               text=True, errors="replace", timeout=5)
+            except (OSError, subprocess.SubprocessError):
+                pass
+            product = _lockdown_value(info, udid, "ProductType")
     if not product:
         return "trust", "", None
     if not _supported_product(product):
@@ -908,6 +946,16 @@ def _find_recovery_target(ecid, previous):
                 details = _windows_recovery_details()
                 if details and _recovery_targets() == [target]:
                     actual = details[0]
+        elif actual is None and not WINDOWS and len(targets) == 1:
+            exe = shutil.which("irecovery")
+            if exe:
+                info = _query_recovery_info(exe, ecid)
+                raw_ecid = info.get("ecid", "")
+                if raw_ecid:
+                    try:
+                        actual = int(raw_ecid, 16)
+                    except ValueError:
+                        actual = None
         if actual == ecid:
             return target
     return None
@@ -958,6 +1006,7 @@ class DFUGuideApp(tk.Tk):
         self._guide_ecid = None
         self._guide_preexisting_dfu = set()
         self._guide_preexisting_usb_dfu = set()
+        self._guide_preexisting_linux_dfu = set()
         self._guide_socket = None
         self._guide_mode = "unknown"
         self._verified_recovery = None
@@ -1134,11 +1183,10 @@ class DFUGuideApp(tk.Tk):
             self._set_screen(self._t("auto_screen"), "accent")
             if self._auto_wait_deadline is not None:
                 self._set_phase(self._t("auto_waiting"), "accent")
-                if WINDOWS:
-                    remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
-                    secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
-                    self._set_count(str(secs), "accent", self._t("unit_sec"))
-                    self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
+                remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
+                secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
+                self._set_count(str(secs), "accent", self._t("unit_sec"))
+                self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
                 self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             else:
                 self._set_phase(self._t("auto_sending"), "accent")
@@ -1673,12 +1721,8 @@ class DFUGuideApp(tk.Tk):
         if status != "sent":
             self._events.put(("auto_result", token, status))
             return
-        if WINDOWS:
-            deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
-            self._events.put(("auto_wait", token, deadline))
-        else:
-            self._events.put(("auto_wait", token))
-            deadline = time.monotonic() + LINUX_AUTO_RECOVERY_POLL_SECONDS
+        deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
+        self._events.put(("auto_wait", token, deadline))
         while token == self._auto_token and not self._closing and time.monotonic() < deadline:
             target = _find_recovery_target(ecid, previous)
             if target:
@@ -1690,7 +1734,7 @@ class DFUGuideApp(tk.Tk):
     def _auto_anim(self, token):
         if token != self._auto_token or not self._auto_busy:
             return
-        if WINDOWS and self._auto_wait_deadline is not None:
+        if self._auto_wait_deadline is not None:
             remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
             secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
             self._set_count(str(secs), "accent", self._t("unit_sec"))
@@ -1706,14 +1750,11 @@ class DFUGuideApp(tk.Tk):
         if token != self._auto_token or not self._auto_busy:
             return
         if kind == "auto_wait":
+            self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
             self._set_phase(self._t("auto_waiting"), "accent")
-            if WINDOWS:
-                self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
-                self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), "accent", self._t("unit_sec"))
-                self._set_bar(0.0, "accent")
-                self._set_sub(self._t("auto_wait_sub", secs=AUTO_RECOVERY_POLL_SECONDS, total=AUTO_RECOVERY_POLL_SECONDS))
-            else:
-                self._auto_wait_deadline = time.monotonic() + LINUX_AUTO_RECOVERY_POLL_SECONDS
+            self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), "accent", self._t("unit_sec"))
+            self._set_bar(0.0, "accent")
+            self._set_sub(self._t("auto_wait_sub", secs=AUTO_RECOVERY_POLL_SECONDS, total=AUTO_RECOVERY_POLL_SECONDS))
             self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             return
         if kind == "auto_ok":
@@ -1801,10 +1842,12 @@ class DFUGuideApp(tk.Tk):
                     self._guide_preexisting_usb_dfu = {d.instance for d in _windows_devices() if _windows_is_dfu_device(d)}
                 except OSError:
                     self._guide_preexisting_usb_dfu = set()
+                self._guide_preexisting_linux_dfu = set()
             else:
                 self._guide_ecid = None
                 self._guide_preexisting_dfu = set()
                 self._guide_preexisting_usb_dfu = set()
+                self._guide_preexisting_linux_dfu = _linux_dfu_devices()
             self._show_product(product)
             self._two_phase(0)
             self._refresh_status()
@@ -1847,6 +1890,7 @@ class DFUGuideApp(tk.Tk):
             self._guide_ecid = None
             self._guide_preexisting_dfu = set()
             self._guide_preexisting_usb_dfu = set()
+            self._guide_preexisting_linux_dfu = set()
             self._close_guide_socket()
 
     def _attempt_recovery_restart(self, token, exe, ecid):
@@ -1962,7 +2006,8 @@ class DFUGuideApp(tk.Tk):
         if dfu_event or reading.mode == "dfu" or (
                 WINDOWS and _windows_target_dfu(
                     self._guide_ecid, self._guide_preexisting_dfu, reading,
-                    self._guide_preexisting_usb_dfu)):
+                    self._guide_preexisting_usb_dfu)) or (
+                not WINDOWS and _linux_target_dfu(self._guide_preexisting_linux_dfu, reading)):
             self._success()
             return
         if reading.mode != self._guide_mode:
