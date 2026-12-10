@@ -527,8 +527,8 @@ class GuideFlowTests(unittest.TestCase):
                 self.app._handle_auto_event(("auto_result", self.app._auto_token, "unsupported"))
                 self.assertNotIn("也可手动进入恢复模式", self.app.info.get("1.0", "end"))
 
-    def test_auto_recovery_wait_shows_20s_countdown_on_windows(self):
-        self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 20)
+    def test_auto_recovery_wait_shows_25s_countdown_on_windows(self):
+        self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 25)
         self.status.return_value = ("normal", False, ())
         self.app._rescan()
         with (patch.object(guide, "WINDOWS", True),
@@ -536,22 +536,22 @@ class GuideFlowTests(unittest.TestCase):
             self.app.start_auto_recovery()
             self.assertEqual(self.app.state, "busy")
             self.assertEqual(self.app.count_lbl["text"], "…")
-            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
-            self.assertEqual(self.app.count_lbl["text"], "20")
+            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 25))
+            self.assertEqual(self.app.count_lbl["text"], "25")
             self.assertEqual(self.app.count_unit["text"], "秒")
             self.app.advance_to(3.1)
-            self.assertEqual(self.app.count_lbl["text"], "17")
-            self.assertIn("20 秒", self.app.sub_lbl["text"])
+            self.assertEqual(self.app.count_lbl["text"], "22")
+            self.assertIn("25 秒", self.app.sub_lbl["text"])
 
     def test_linux_guidance_supports_kis_dfu_and_clean_hints(self):
         self.status.return_value = ("normal", False, ())
         self.app._rescan()
         with patch.object(guide.threading, "Thread"):
             self.app.start_auto_recovery()
-            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
-            self.assertEqual(self.app.count_lbl["text"], "20")
+            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 25))
+            self.assertEqual(self.app.count_lbl["text"], "25")
             self.app.advance_to(3.1)
-            self.assertEqual(self.app.count_lbl["text"], "17")
+            self.assertEqual(self.app.count_lbl["text"], "22")
         # Cross-port KIS DFU (05ac:1881) confirms DFU once recovery port disconnects.
         self.status.return_value = ("recovery", True, (TARGET,))
         self.app._rescan()
@@ -572,6 +572,49 @@ class GuideFlowTests(unittest.TestCase):
         info = self.app.info.get("1.0", "end")
         self.assertIn("请检查数据线和 USB 端口。", info)
         self.assertNotIn("Apple Mobile Device Support", info)
+
+    def test_autoboot_reset_and_exit_recovery_both_platforms(self):
+        # Recovery intro exposes one-click Exit Recovery button in ZH & EN.
+        self.assertEqual(self.app.btn_secondary["text"], "退出恢复模式")
+        self.app.set_language("en")
+        self.assertEqual(self.app.btn_secondary["text"], "Exit Recovery Mode")
+        self.app.set_language("zh")
+        # Clicking Exit Recovery enters busy exit state and handles completion.
+        with patch.object(guide.threading, "Thread"):
+            self.app.btn_secondary.invoke()
+            self.assertEqual(self.app.state, "busy")
+            self.assertEqual(self.app._auto_kind, "exit")
+            self.app._handle_auto_event(("exit_wait", self.app._auto_token))
+            self.assertEqual(self.app.phase_lbl["text"], "等待设备重启进入 iOS")
+            self.status.return_value = ("normal", False, ())
+            self.app._handle_auto_event(("exit_ok", self.app._auto_token))
+            self.assertEqual(self.app.state, "intro")
+            self.assertIn("已退出恢复模式", self.app.info.get("1.0", "end"))
+        # Linux _ensure_recovery_autoboot sets auto-boot=true + saveenv WITHOUT rebooting.
+        with (patch.object(guide, "WINDOWS", False),
+              patch.object(guide.shutil, "which", return_value="/usr/bin/irecovery"),
+              patch.object(guide.subprocess, "run", return_value=SimpleNamespace(returncode=0)) as run):
+            self.assertTrue(guide._ensure_recovery_autoboot(0x1234))
+            self.assertEqual([c.args[0][-1] for c in run.call_args_list], ["setenv auto-boot true", "saveenv"])
+            run.reset_mock()
+            self.assertEqual(guide._exit_recovery_device(0x1234), "sent")
+            self.assertEqual([c.args[0][-1] for c in run.call_args_list],
+                             ["setenv auto-boot true", "saveenv", "reboot"])
+        # Windows _ensure_recovery_autoboot and _exit_recovery_device call helper flags.
+        with (patch.object(guide, "WINDOWS", True),
+              patch.object(guide, "_windows_helper", return_value=SimpleNamespace(returncode=0)) as helper):
+            self.assertTrue(guide._ensure_recovery_autoboot(0x1234))
+            self.assertEqual(helper.call_args.args, ("--set-autoboot", str(0x1234)))
+            self.assertEqual(guide._exit_recovery_device(0x1234), "sent")
+            self.assertEqual(helper.call_args.args, ("--exit-recovery", str(0x1234)))
+        # _auto_recovery_worker automatically resets auto-boot as soon as recovery target appears.
+        with (patch.object(guide, "WINDOWS", False),
+              patch.object(guide, "_send_linux_recovery", return_value=("sent", "iPhone15,2", 0xABCD)),
+              patch.object(guide, "_find_recovery_target", return_value=TARGET),
+              patch.object(guide, "_ensure_recovery_autoboot", return_value=True) as reset_ab):
+            self.app._auto_token += 1
+            self.app._auto_recovery_worker(self.app._auto_token)
+            reset_ab.assert_called_once_with(0xABCD)
 
     def test_language_switcher_supports_only_zh_and_en(self):
         self.assertEqual(guide.LANGS, ("zh", "en"))

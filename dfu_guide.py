@@ -48,10 +48,10 @@ THEME_POLL_SECONDS = 10.0
 HOLD_BOTH_SECONDS = 5
 HOLD_VOL_DOWN_SECONDS = 10
 RECOVERY_RESTART_MS = 2500
-RECOVERY_RESTART_CUTOFF_MS = 4250
+RECOVERY_RESTART_CUTOFF_MS = 4500
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
-AUTO_RECOVERY_POLL_SECONDS = 20
+AUTO_RECOVERY_POLL_SECONDS = 25
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 THEMES = {
@@ -169,6 +169,7 @@ STRINGS = {
         "btn_start_guide": "开始两步引导",
         "btn_close": "关闭",
         "btn_enter_recovery": "进入恢复模式",
+        "btn_exit_recovery": "退出恢复模式",
         "btn_cancel": "取消",
         "btn_restart": "重新开始",
         "intro_recovery_title": "设备在恢复模式",
@@ -190,8 +191,17 @@ STRINGS = {
         "auto_sending": "发送恢复模式指令",
         "auto_waiting": "等待设备进入恢复模式",
         "auto_wait_sub": "正在检测恢复模式    剩余约 {secs} 秒（最长 {total} 秒）",
-        "auto_ok_note": "已进入恢复模式。",
+        "auto_ok_note": "已进入恢复模式（已自动重置 auto-boot，重启可正常回到 iOS）。",
         "auto_left_note": "设备已离开恢复模式。",
+        "exit_title": "正在退出恢复模式",
+        "exit_keep_usb": "正在将 auto-boot 恢复为正常启动并重启设备，请保持 USB 连接。",
+        "exit_screen": "正在退出…",
+        "exit_sending": "发送退出恢复模式指令",
+        "exit_waiting": "等待设备重启进入 iOS",
+        "exit_ok_note": "已退出恢复模式，设备正在重启进入 iOS。",
+        "exit_fail_runtime_win": "退出恢复模式失败：请确认已安装 Apple Mobile Device Support。",
+        "exit_fail_runtime_linux": "退出恢复模式失败：请先安装 irecovery。",
+        "exit_fail_generic": "未能自动退出恢复模式。可长按侧边键强制重启，或在苹果官方工具中操作。",
         "note_runtime_win": "请安装 Apple 设备支持组件后重试。",
         "note_runtime_linux": "请安装 libimobiledevice-utils。",
         "note_service": "无法连接设备服务。请重新连接 USB。",
@@ -282,6 +292,7 @@ STRINGS = {
         "btn_start_guide": "Start Two-Step Guide",
         "btn_close": "Close",
         "btn_enter_recovery": "Enter Recovery Mode",
+        "btn_exit_recovery": "Exit Recovery Mode",
         "btn_cancel": "Cancel",
         "btn_restart": "Start Over",
         "intro_recovery_title": "Device in Recovery Mode",
@@ -303,8 +314,17 @@ STRINGS = {
         "auto_sending": "Sending Recovery Command",
         "auto_waiting": "Waiting for Recovery Mode",
         "auto_wait_sub": "Detecting Recovery Mode    ~{secs}s left (up to {total}s)",
-        "auto_ok_note": "Entered Recovery Mode.",
+        "auto_ok_note": "Entered Recovery Mode (auto-boot reset so normal reboot returns to iOS).",
         "auto_left_note": "Device left Recovery Mode.",
+        "exit_title": "Exiting Recovery Mode",
+        "exit_keep_usb": "Resetting auto-boot and rebooting your iPhone. Keep USB connected.",
+        "exit_screen": "Exiting…",
+        "exit_sending": "Sending Exit Recovery Command",
+        "exit_waiting": "Waiting for iPhone to reboot into iOS",
+        "exit_ok_note": "Exited Recovery Mode. Your iPhone is rebooting back into iOS.",
+        "exit_fail_runtime_win": "Failed to exit Recovery Mode: verify Apple Mobile Device Support is installed.",
+        "exit_fail_runtime_linux": "Failed to exit Recovery Mode: please install irecovery.",
+        "exit_fail_generic": "Could not exit Recovery Mode automatically. Try a force restart or Apple's official tool.",
         "note_runtime_win": "Install Apple Mobile Device Support and try again.",
         "note_runtime_linux": "Please install libimobiledevice-utils.",
         "note_service": "Cannot connect to device service. Reconnect USB.",
@@ -1077,6 +1097,56 @@ def _windows_recovery_details():
     return None
 
 
+def _ensure_recovery_autoboot(ecid):
+    """Best-effort reset of NVRAM auto-boot=true while staying in Recovery Mode."""
+    if WINDOWS:
+        try:
+            result = _windows_helper("--set-autoboot", str(ecid or 0), timeout=4.0)
+            return result.returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+    exe = shutil.which("irecovery")
+    if not exe:
+        return False
+    prefix = [exe, "-i", hex(ecid)] if ecid else [exe]
+    for cmd in ("setenv auto-boot true", "saveenv"):
+        try:
+            res = subprocess.run(
+                [*prefix, "-c", cmd], capture_output=True, text=True,
+                errors="replace", timeout=2.0, creationflags=NO_CONSOLE,
+            )
+            if res.returncode != 0:
+                return False
+        except (OSError, subprocess.SubprocessError):
+            return False
+    return True
+
+
+def _exit_recovery_device(ecid):
+    """Reset auto-boot=true and reboot a Recovery Mode device back into normal iOS."""
+    if WINDOWS:
+        try:
+            result = _windows_helper("--exit-recovery", str(ecid or 0), timeout=6.0)
+            return "sent" if result.returncode == 0 else "failed"
+        except (OSError, subprocess.SubprocessError):
+            return "failed"
+    exe = shutil.which("irecovery")
+    if not exe:
+        return "runtime"
+    prefix = [exe, "-i", hex(ecid)] if ecid else [exe]
+    for cmd in ("setenv auto-boot true", "saveenv", "reboot"):
+        try:
+            res = subprocess.run(
+                [*prefix, "-c", cmd], capture_output=True, text=True,
+                errors="replace", timeout=3.0, creationflags=NO_CONSOLE,
+            )
+            if res.returncode != 0:
+                return "failed"
+        except (OSError, subprocess.SubprocessError):
+            return "failed"
+    return "sent"
+
+
 def _find_recovery_target(ecid, previous):
     targets = _recovery_targets()
     for target in targets:
@@ -1228,6 +1298,7 @@ class DFUGuideApp(tk.Tk):
         self._restart_note = ""
         self._auto_token = 0
         self._auto_busy = False
+        self._auto_kind = "enter"
         self._auto_wait_deadline = None
         self._closing = False
         self._events = queue.Queue()
@@ -1423,18 +1494,27 @@ class DFUGuideApp(tk.Tk):
                 manual_recovery=self._show_manual_recovery,
             )
         elif self.state == "busy":
-            self.title_lbl.configure(text=self._t("auto_title"))
-            self._set_info([(self._t("auto_keep_usb"), "p")])
-            self._set_screen(self._t("auto_screen"), "accent")
-            if self._auto_wait_deadline is not None:
-                self._set_phase(self._t("auto_waiting"), "accent")
-                remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
-                secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
-                self._set_count(str(secs), "accent", self._t("unit_sec"))
-                self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
-                self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+            if self._auto_kind == "exit":
+                self.title_lbl.configure(text=self._t("exit_title"))
+                self._set_info([(self._t("exit_keep_usb"), "p")])
+                self._set_screen(self._t("exit_screen"), "accent")
+                self._set_phase(
+                    self._t("exit_waiting") if self._auto_wait_deadline is not None else self._t("exit_sending"),
+                    "accent",
+                )
             else:
-                self._set_phase(self._t("auto_sending"), "accent")
+                self.title_lbl.configure(text=self._t("auto_title"))
+                self._set_info([(self._t("auto_keep_usb"), "p")])
+                self._set_screen(self._t("auto_screen"), "accent")
+                if self._auto_wait_deadline is not None:
+                    self._set_phase(self._t("auto_waiting"), "accent")
+                    remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
+                    secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
+                    self._set_count(str(secs), "accent", self._t("unit_sec"))
+                    self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
+                    self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+                else:
+                    self._set_phase(self._t("auto_sending"), "accent")
         elif self.state == "hold_both":
             self.title_lbl.configure(text=self._t("guide_title"))
             self._render_steps(self._steps(), 0)
@@ -1864,7 +1944,7 @@ class DFUGuideApp(tk.Tk):
             elif self._guide_target is None and self.state != "done":
                 self._refresh_status()
             return
-        if kind.startswith("auto_"):
+        if kind.startswith("auto_") or kind.startswith("exit_"):
             self._handle_auto_event(event)
             return
         if kind.startswith("helper_"):
@@ -2026,6 +2106,7 @@ class DFUGuideApp(tk.Tk):
                     blocks.append((f"{step} · {timing}", "step"))
                 blocks.append((self._t("supported_text"), "dim"))
                 primary = (self._t("btn_start_guide"), lambda: self.start_two_step(target))
+                secondary = (self._t("btn_exit_recovery"), lambda: self.start_exit_recovery(target))
         elif self.mode == "dfu":
             title, screen, color = self._t("intro_dfu_title"), self._t("intro_dfu_screen"), "green"
             primary = (self._t("btn_close"), self._on_close)
@@ -2071,6 +2152,7 @@ class DFUGuideApp(tk.Tk):
         self._auto_token += 1
         token = self._auto_token
         self._auto_busy = True
+        self._auto_kind = "enter"
         self._auto_wait_deadline = None
         self.state = "busy"
         self.title_lbl.config(text=self._t("auto_title"))
@@ -2084,6 +2166,45 @@ class DFUGuideApp(tk.Tk):
         self._set_buttons(None, None)
         threading.Thread(target=self._auto_recovery_worker, args=(token,), daemon=True).start()
         self.after(80, lambda: self._auto_anim(token))
+
+    def start_exit_recovery(self, target):
+        if self.state != "intro" or not self._has_recovery:
+            return
+        self._seq += 1
+        self._auto_token += 1
+        token = self._auto_token
+        self._auto_busy = True
+        self._auto_kind = "exit"
+        self._auto_wait_deadline = None
+        self.state = "busy"
+        self.title_lbl.config(text=self._t("exit_title"))
+        self._set_info([(self._t("exit_keep_usb"), "p")])
+        self.set_highlight(())
+        self._set_screen(self._t("exit_screen"), "accent")
+        self._set_phase(self._t("exit_sending"), "accent")
+        self._set_sub("")
+        self._set_count("…", "accent", "")
+        self._set_bar(0.2, "accent")
+        self._set_buttons(None, None)
+        threading.Thread(target=self._exit_recovery_worker, args=(token, target), daemon=True).start()
+        self.after(80, lambda: self._auto_anim(token))
+
+    def _exit_recovery_worker(self, token, target):
+        ecid = _read_recovery_ecid(target)
+        if ecid is None and self._verified_recovery and self._verified_recovery[0] == target:
+            ecid = self._verified_recovery[2]
+        status = _exit_recovery_device(ecid)
+        if status != "sent":
+            self._events.put(("exit_fail", token, status))
+            return
+        self._events.put(("exit_wait", token))
+        deadline = time.monotonic() + 15.0
+        while token == self._auto_token and not self._closing and time.monotonic() < deadline:
+            if _probe_usb_port(target.port) != UsbReading("recovery", target.devnum):
+                self._events.put(("exit_ok", token))
+                return
+            time.sleep(0.25)
+        self._events.put(("exit_ok", token))
 
     def _auto_recovery_worker(self, token):
         previous = set(_recovery_targets())
@@ -2109,6 +2230,9 @@ class DFUGuideApp(tk.Tk):
         while token == self._auto_token and not self._closing and time.monotonic() < deadline:
             target = _find_recovery_target(ecid, previous)
             if target:
+                # Immediately restore auto-boot=true in NVRAM (without rebooting) so the
+                # phone cannot get trapped in a recovery loop if the user cancels or unplugs.
+                _ensure_recovery_autoboot(ecid)
                 self._events.put(("auto_ok", token, target, product, ecid))
                 return
             time.sleep(0.25)
@@ -2117,7 +2241,7 @@ class DFUGuideApp(tk.Tk):
     def _auto_anim(self, token):
         if token != self._auto_token or not self._auto_busy:
             return
-        if self._auto_wait_deadline is not None:
+        if self._auto_kind == "enter" and self._auto_wait_deadline is not None:
             remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
             secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
             self._set_count(str(secs), "accent", self._t("unit_sec"))
@@ -2131,6 +2255,26 @@ class DFUGuideApp(tk.Tk):
         kind = event[0]
         token = event[1]
         if token != self._auto_token or not self._auto_busy:
+            return
+        if kind == "exit_wait":
+            self._auto_wait_deadline = time.monotonic() + 15.0
+            self._set_phase(self._t("exit_waiting"), "accent")
+            self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
+            return
+        if kind == "exit_ok":
+            self._verified_recovery = None
+            self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
+            self.bell()
+            self.show_intro(note=self._t("exit_ok_note"))
+            return
+        if kind == "exit_fail":
+            reason = event[2]
+            if reason == "runtime":
+                msg = self._t("exit_fail_runtime_win" if WINDOWS else "exit_fail_runtime_linux")
+            else:
+                msg = self._t("exit_fail_generic")
+            self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
+            self.show_intro(note=msg, note_level="warn")
             return
         if kind == "auto_wait":
             self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
@@ -2316,7 +2460,7 @@ class DFUGuideApp(tk.Tk):
                 stderr=subprocess.PIPE, text=True, errors="replace", creationflags=NO_CONSOLE,
             )
             self._restart_proc = proc
-            proc.communicate(timeout=1.5 if WINDOWS else RECOVERY_COMMAND_TIMEOUT)
+            proc.communicate(timeout=2.0 if WINDOWS else RECOVERY_COMMAND_TIMEOUT)
             return proc.returncode == 0
         except (OSError, subprocess.SubprocessError):
             if proc is not None:
@@ -2625,6 +2769,12 @@ def main():
         if len(args) == 2 and args[0] == "--restart-recovery" and args[1].isascii() and args[1].isdecimal():
             from win_recovery import recovery_device
             return 0 if recovery_device(int(args[1])) is True else 1
+        if len(args) == 2 and args[0] == "--set-autoboot" and args[1].isascii() and args[1].isdecimal():
+            from win_recovery import set_autoboot
+            return 0 if set_autoboot(int(args[1])) else 1
+        if len(args) == 2 and args[0] == "--exit-recovery" and args[1].isascii() and args[1].isdecimal():
+            from win_recovery import exit_recovery
+            return 0 if exit_recovery(int(args[1])) else 1
     if sys.argv[1:] == ["--check"]:
         print(detect_mode())
         return 0

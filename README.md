@@ -27,7 +27,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 ### 检测与引导特性
 
 - **DFU 识别**：除标准 DFU（`05AC:1227`）外，通过 Windows SetupAPI 直接关联识别 `Apple KIS（05AC:1881）` 与子设备 `Apple RSM（KIS\VID_05AC&PID_0001）` 父子设备链，并结合 `MobileDevice.dll` 设备通知确认 DFU；设备已在 DFU 时重开软件也可直接识别。
-- **恢复模式切换**：自动进入恢复模式的等待上限为 **20 秒**，底部倒计时与进度条实时显示剩余秒数。
+- **恢复模式切换与退出**：自动进入恢复模式的等待上限为 **25 秒**，底部倒计时与进度条实时显示剩余秒数；确认进入恢复模式后立即静默将 NVRAM `auto-boot` 恢复为 `true`（不触发重启），并在恢复模式界面提供一键「**退出恢复模式**」按钮，防止中途退出导致恢复模式循环。
 - **外观与配置**：跟随系统模式读取 Windows 注册表 `AppsUseLightTheme` 并同步切换窗口标题栏深浅色；配置文件位于 `%APPDATA%\DFUassistant\settings.json`。
 
 ### 构建与测试（Windows）
@@ -60,7 +60,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 ### 检测与引导特性
 
 - **DFU 与恢复模式检测**：基于 `/sys/bus/usb/devices`（`sysfs`）与内核 Netlink uevent 监听，同时识别标准 DFU（`05AC:1227`）以及 `Apple Debug USB / KIS DFU（05AC:1881）`（支持跨 USB 端口重枚举确认）。
-- **自动进入恢复模式与辅助重启**：通过 `libimobiledevice`（自动保留原始 UDID 大小写、未配对时自动触发 `idevicepair pair`，并在 Ubuntu `ideviceenterrecovery` 被 iOS 16+ 拒绝时自动回退调用 `libimobiledevice-1.0.so.6` 的 `lockdownd_client_new_with_handshake` + `lockdownd_enter_recovery` 完成加密握手）与 `irecovery` 实现恢复模式切换与第 2.5 秒辅助重启；若自动切换失败，双系统均会在界面直接展示手动进入恢复模式的 3 步按键指引。自动进入恢复模式等待上限为 **20 秒** 并实时显示倒计时。`.deb` 安装包自带 `/lib/udev/rules.d/60-dfuassistant.rules` 权限规则，安装后无需 `sudo` 即可正常访问 Recovery／DFU／KIS 设备。
+- **自动进入恢复模式与辅助重启**：通过 `libimobiledevice`（自动保留原始 UDID 大小写、未配对时自动触发 `idevicepair pair`，并在 Ubuntu `ideviceenterrecovery` 被 iOS 16+ 拒绝时自动回退调用 `libimobiledevice-1.0.so.6` 的 `lockdownd_client_new_with_handshake` + `lockdownd_enter_recovery` 完成加密握手）与 `irecovery` 实现恢复模式切换、进入后立即静默重置 `auto-boot=true`、一键「**退出恢复模式**」以及第 2.5 秒辅助重启；若自动切换失败，双系统均会在界面直接展示手动进入恢复模式的 3 步按键指引。自动进入恢复模式等待上限为 **25 秒** 并实时显示倒计时。`.deb` 安装包自带 `/lib/udev/rules.d/60-dfuassistant.rules` 权限规则，安装后无需 `sudo` 即可正常访问 Recovery／DFU／KIS 设备。
 - **外观与配置**：完整支持新 Logo、中英文切换与主题切换；跟随系统模式依次检测 `gsettings`（GNOME）与 `~/.config/kdeglobals`（KDE）；配置文件位于 `~/.config/dfuassistant/settings.json`。
 
 ### 构建与测试（Linux）

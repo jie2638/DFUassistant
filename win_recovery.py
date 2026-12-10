@@ -154,12 +154,22 @@ RestoreCallback = c.CFUNCTYPE(None, c.c_void_p, c.c_void_p)
 _restore_callbacks = ()
 
 
-def recovery_device(ecid=None):
-    """Identify one recovery device or restart the recovery device with this ECID."""
-    return _load_runtime(_recovery_device, ecid)
+def recovery_device(ecid=None, action="reboot"):
+    """Identify one recovery device, reset auto-boot, or restart the recovery device."""
+    return _load_runtime(_recovery_device, ecid, action)
 
 
-def _recovery_device(mobile, core, ecid):
+def set_autoboot(ecid=0):
+    """Set auto-boot=true on a connected recovery device without rebooting."""
+    return recovery_device(ecid, action="set_autoboot") is True
+
+
+def exit_recovery(ecid=0):
+    """Set auto-boot=true and reboot a connected recovery device back into iOS."""
+    return recovery_device(ecid, action="exit") is True
+
+
+def _recovery_device(mobile, core, ecid, action="reboot"):
     global _restore_callbacks
     ptr = c.c_void_p
     register = bind(mobile, "AMRestoreRegisterForDeviceNotifications", c.c_uint32,
@@ -173,7 +183,7 @@ def _recovery_device(mobile, core, ecid):
     release = bind(core, "CFRelease", None, ptr)
     if ecid is not None:
         set_boot = bind(mobile, "AMRecoveryModeDeviceSetAutoBoot", c.c_uint32, ptr, c.c_bool)
-        reboot = bind(mobile, "AMRecoveryModeDeviceReboot", c.c_uint32, ptr)
+        reboot = bind(mobile, "AMRecoveryModeDeviceReboot", c.c_uint32, ptr) if action != "set_autoboot" else None
 
     devices = {}
     lock = threading.Lock()
@@ -206,17 +216,25 @@ def _recovery_device(mobile, core, ecid):
             run_loop(default_mode, 0.75, False)
             with lock:
                 return next(iter(devices.values())) if len(devices) == 1 else None
-        for _ in range(8):
+        polls = 40 if action in ("exit", "set_autoboot") else 24
+        for _ in range(polls):
             with lock:
-                device = next((dev for dev, data in devices.items() if data[0] == ecid), None)
+                if ecid:
+                    device = next((dev for dev, data in devices.items() if data[0] == ecid), None)
+                else:
+                    device = next(iter(devices)) if len(devices) == 1 else None
                 if device is not None:
                     retain(device)
             if device is not None:
                 try:
-                    return set_boot(device, True) == 0 and reboot(device) == 0
+                    if set_boot(device, True) != 0:
+                        return False
+                    if action == "set_autoboot":
+                        return True
+                    return reboot(device) == 0
                 finally:
                     release(device)
-            run_loop(default_mode, 0.075, False)
+            run_loop(default_mode, 0.05, False)
         return False
     finally:
         with lock:
