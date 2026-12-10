@@ -15,7 +15,7 @@ DefaultDirName={localappdata}\Programs\DFUassistant
 DefaultGroupName=DFUassistant
 DisableProgramGroupPage=yes
 OutputDir=..\dist
-OutputBaseFilename=DFUassistant-{#Version}-win-x64-setup
+OutputBaseFilename=DFUassistant-{#Version}-win
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -37,6 +37,7 @@ Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant-header.png"; DestDir: "{app}"; Flags: ignoreversion
+Source: "dfuassistant-header@2x.png"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
 Name: "{group}\DFUassistant"; Filename: "{app}\runtime\pythonw.exe"; Parameters: "-E -s -B ""{app}\dfu_guide.py"""; WorkingDir: "{app}"; IconFilename: "{app}\dfuassistant.ico"; IconIndex: 0

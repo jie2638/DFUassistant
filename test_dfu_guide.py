@@ -40,13 +40,15 @@ class UsbProbeTests(unittest.TestCase):
         self.addCleanup(platform.stop)
 
     def test_product_allowlist_covers_shared_key_sequence(self):
-        for product in ("iPhone10,1", "iPhone10,6", "iPhone12,8", "iPhone14,6", "iPhone17,5", "iPhone18,4"):
+        for product in ("iPhone10,1", "iPhone10,6", "iPhone12,8", "iPhone14,6", "iPhone17,5", "iPhone18,4", "iPhone19,1", "iPhone (CPID 8160)"):
             with self.subTest(product=product):
                 self.assertTrue(guide._supported_product(product))
-        for product in ("", "iPhone9,3", "iPhone10,9", "iPhone19,1", "iPad13,4", "iPod9,1"):
+        for product in ("", "iPhone9,3", "iPhone10,9", "iPhone (CPID 8010)", "iPad13,4", "iPod9,1"):
             with self.subTest(product=product):
                 self.assertFalse(guide._supported_product(product))
         self.assertEqual(guide.PRODUCT_BY_BOARD[(0x8015, 0x0E)], "iPhone10,6")
+        self.assertEqual(guide._product_from_board(0x8160, 0x04), "iPhone (CPID 8160)")
+        self.assertIsNone(guide._product_from_board(0x8010, 0x04))
 
     def test_new_recovery_target_must_match_ecid(self):
         with (patch.object(guide, "_recovery_targets", return_value=[TARGET, OTHER]),
@@ -447,6 +449,7 @@ class GuideFlowTests(unittest.TestCase):
 
     def test_windows_kis_dfu_confirmed_by_mobiledevice_ecid(self):
         with (patch.object(guide, "WINDOWS", True),
+              patch.object(guide, "_windows_devices", return_value=()),
               patch.object(guide, "_read_recovery_ecid", return_value=0xABCD1234),
               patch.object(guide, "_win_restore_dfu_devices", return_value=()) as dfu_watch,
               patch.object(guide, "_windows_helper_command", return_value=["noop"]),
@@ -469,6 +472,16 @@ class GuideFlowTests(unittest.TestCase):
     def test_window_and_header_logo_assets_load(self):
         self.assertIsNotNone(self.app._icon_image)
         self.assertIsNotNone(self.app._header_logo)
+        self.assertEqual(self.app.winfo_class(), "Dfuassistant")
+        svg_path = Path(guide.__file__).resolve().parent / "packaging" / "dfuassistant.svg"
+        self.assertNotIn("<image", svg_path.read_text(encoding="utf-8"))
+
+    def test_background_sys_theme_event_updates_theme(self):
+        self.app.set_theme("system")
+        self.app.resolved_theme = "dark"
+        self.app._handle_event(("sys_theme", "light"))
+        self.assertEqual(self.app.resolved_theme, "light")
+        self.assertEqual(self.app.colors["bg"], guide.THEMES["light"]["bg"])
 
     def test_auto_recovery_wait_shows_20s_countdown_on_windows(self):
         self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 20)

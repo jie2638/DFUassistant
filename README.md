@@ -6,7 +6,7 @@
 
 USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或抹除设备。
 
-- **支持机型**：iPhone 8／8 Plus、iPhone X 至 17 系列、iPhone Air、iPhone SE（第 2、3 代）。恢复模式机型识别使用 [libirecovery 设备表](https://github.com/libimobiledevice/libirecovery/blob/1.3.1/src/libirecovery.c)。
+- **支持机型**：采用「侧边键 + 音量减」两步 DFU 按键序列的现代 iPhone（iPhone 8／8 Plus、X 至 17 系列、Air、SE 第 2／3 代，以及后续 A11 及更新芯片机型）；不支持 iPhone 7 及更早带物理 Home 键组合的机型。恢复模式机型识别结合 [libirecovery 设备表](https://github.com/libimobiledevice/libirecovery/blob/1.3.1/src/libirecovery.c) 与芯片能力判断。
 - **界面特性**：支持简体中文 / English 切换，支持跟随系统 / 浅色 / 深色主题切换并自动记忆设置。
 - **使用流程**：
   1. 用数据线连接一台 iPhone，解锁后信任此电脑。
@@ -22,7 +22,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 - **系统要求**：Windows 10 / 11 x64。
 - **驱动依赖**：需要本机安装 **Apple Mobile Device Support x64**（或 iTunes / Apple Devices）。
-- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.1-win-x64-setup.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
+- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.2-win.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
 
 ### 检测与引导特性
 
@@ -47,13 +47,14 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 ### 环境要求与安装
 
-- **系统要求**：Debian / Ubuntu 桌面环境。
-- **系统依赖**：`python3 (>= 3.10)`、`python3-tk`、`libimobiledevice-utils`、`irecovery`、`usbmuxd`。
+- **系统要求**：Debian 11+ / Ubuntu 20.04+ 桌面环境。
+- **系统依赖**：`python3 (>= 3.8)`、`python3-tk`、`libimobiledevice-utils`、`irecovery`、`usbmuxd`。
 - **安装方式**：
   - `.deb` 安装（推荐）：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载后执行：
     ```bash
-    sudo apt install ./dfuassistant_1.2.1-1_all.deb
+    sudo apt install ./DFUassistant-1.2.2-linux.deb
     ```
+    按 Debian 打包规范，`.deb` 会安装应用菜单入口（`/usr/share/applications/dfuassistant.desktop`）与全套 `hicolor` 图标并自动刷新缓存，可在系统应用菜单中搜索「DFU 引导助手」或「DFU Assistant」启动（不直接写入用户桌面目录；如需桌面快捷方式可手动复制该 `.desktop` 文件至桌面并赋予可执行权限）。
   - 脚本安装：仓库根目录执行 `bash install.sh`。
 
 ### 检测与引导特性

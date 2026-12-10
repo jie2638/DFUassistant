@@ -5,6 +5,8 @@
 状态检测 / 自动进入恢复模式 / 两步按键 / 结果诊断。
 """
 
+from __future__ import annotations
+
 import json
 import math
 import os
@@ -39,6 +41,9 @@ USB_PORT = re.compile(r"\d+-\d+(?:\.\d+)*")
 # Linux netlink.h; Python does not always expose this protocol constant.
 NETLINK_KOBJECT_UEVENT = 15
 GUIDE_POLL_MS = 50
+GUIDE_NETLINK_POLL_MS = 250
+IDLE_DETECT_SECONDS = 1.0
+THEME_POLL_SECONDS = 10.0
 
 HOLD_BOTH_SECONDS = 5
 HOLD_VOL_DOWN_SECONDS = 10
@@ -47,7 +52,6 @@ RECOVERY_RESTART_CUTOFF_MS = 4250
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
 AUTO_RECOVERY_POLL_SECONDS = 20
-LINUX_AUTO_RECOVERY_POLL_SECONDS = 15
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 THEMES = {
@@ -116,15 +120,6 @@ MODE_META = {
     "none": ("—", "muted"),
     "unknown": ("—", "muted"),
     "other": ("—", "muted"),
-}
-MODE_INFO = {
-    "dfu": ("DFU", "05ac:1227", C["green"]),
-    "recovery": ("恢复模式", "USB", C["amber"]),
-    "normal": ("正常模式", "USB", C["accent"]),
-    "kis": ("Apple KIS", "05ac:1881", C["amber"]),
-    "none": ("未检测到", "—", C["muted"]),
-    "unknown": ("USB 状态暂不可读", "—", C["muted"]),
-    "other": ("其他 USB 模式", "—", C["muted"]),
 }
 
 STRINGS = {
@@ -453,7 +448,9 @@ PRODUCT_BY_BOARD = {
     for variant, board in models.items()
 }
 SUPPORTED_PRODUCTS = {product.casefold() for product in PRODUCT_BY_BOARD.values()}
-SUPPORTED_TEXT = "支持 iPhone 8／8 Plus、X 至 17 系列、Air 和 SE（第 2、3 代）。"
+SUPPORTED_TEXT = STRINGS["zh"]["supported_text"]
+MIN_MODERN_IPHONE_FAMILY = 19
+MIN_MODERN_CHIP_ID = 0x8015  # Apple A11 Bionic (iPhone 8 / X) and newer share Side + Vol-Down DFU sequence.
 STEPS = (
     ("同时按住侧边键和音量减", f"按满 {HOLD_BOTH_SECONDS} 秒"),
     ("松开侧边键，继续按住音量减", f"最多 {HOLD_VOL_DOWN_SECONDS} 秒"),
@@ -462,7 +459,27 @@ STEPS = (
 
 
 def _supported_product(product):
-    return product.casefold() in SUPPORTED_PRODUCTS
+    if not product:
+        return False
+    low = product.casefold()
+    if low in SUPPORTED_PRODUCTS:
+        return True
+    match = re.fullmatch(r"iphone(\d+),(\d+)", low)
+    if match and int(match[1]) >= MIN_MODERN_IPHONE_FAMILY and int(match[2]) >= 1:
+        return True
+    chip_match = re.fullmatch(r"iphone \(cpid ([0-9a-f]{4,8})\)", low)
+    if chip_match and int(chip_match[1], 16) >= MIN_MODERN_CHIP_ID:
+        return True
+    return False
+
+
+def _product_from_board(chip, board):
+    product = PRODUCT_BY_BOARD.get((chip, board))
+    if product:
+        return product
+    if isinstance(chip, int) and chip >= MIN_MODERN_CHIP_ID:
+        return f"iPhone (CPID {chip:04X})"
+    return None
 
 
 class UsbReading(NamedTuple):
@@ -844,6 +861,42 @@ def detect_mode():
     return _mode_from_pids(_detected_pids())
 
 
+def _scan_linux_sysfs():
+    """Single-pass scan of /sys/bus/usb/devices returning (apple_pids, recovery_targets)."""
+    if not os.path.isdir(USB_ROOT):
+        return None, ()
+    pids = set()
+    targets = []
+    target_vanished = False
+    try:
+        entries = list(USB_ROOT.iterdir())
+    except OSError:
+        return None, ()
+    for port in entries:
+        try:
+            vid = (port / "idVendor").read_text(encoding="ascii", errors="ignore").strip().lower()
+            if vid != APPLE_VID:
+                continue
+            pid = (port / "idProduct").read_text(encoding="ascii", errors="ignore").strip().lower()
+        except OSError:
+            continue
+        if not re.fullmatch(r"[0-9a-f]{4}", pid):
+            continue
+        pids.add(pid)
+        if pid in RECOVERY_PIDS and USB_PORT.fullmatch(port.name):
+            reading = _probe_usb_port(port)
+            if reading.mode == "recovery" and reading.devnum is not None:
+                try:
+                    devpath = str(port.resolve(strict=True).relative_to("/sys"))
+                except (OSError, ValueError):
+                    target_vanished = True
+                else:
+                    targets.append(GuideTarget(port, f"/{devpath}", reading.devnum))
+    if PID_KIS in pids:
+        pids.add(PID_DFU)
+    return pids, (() if target_vanished else tuple(targets))
+
+
 def _read_global_status():
     if WINDOWS:
         try:
@@ -857,9 +910,15 @@ def _read_global_status():
         if mode == "none" and PID_KIS in pids:
             mode = "kis"
         return mode, bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
-    pids = _detected_pids()
+    pids, targets = _scan_linux_sysfs()
+    if pids is None:
+        pids = set(_pids_from_lsusb() or ())
+        if PID_KIS in pids:
+            pids.add(PID_DFU)
+        has_recovery = bool(RECOVERY_PIDS.intersection(pids))
+        return _mode_from_pids(pids), has_recovery, tuple(_recovery_targets()) if has_recovery else ()
     has_recovery = bool(RECOVERY_PIDS.intersection(pids))
-    return _mode_from_pids(pids), has_recovery, tuple(_recovery_targets()) if has_recovery else ()
+    return _mode_from_pids(pids), has_recovery, targets if has_recovery else ()
 
 
 def _send_linux_recovery():
@@ -980,9 +1039,55 @@ def _asset_path(name):
     return None
 
 
+class _SingleInstanceLock:
+    """Prevent duplicate GUI instances from contending for USB/netlink resources."""
+
+    def __init__(self):
+        self._sock = None
+        self._mutex = None
+
+    def acquire(self):
+        if WINDOWS:
+            try:
+                import ctypes
+                kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                handle = kernel32.CreateMutexW(None, False, "Local\\DFUassistantSingleInstance")
+                if not handle:
+                    return True
+                if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
+                    kernel32.CloseHandle(handle)
+                    return False
+                self._mutex = handle
+            except OSError:
+                return True
+            return True
+        try:
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
+            sock.bind("\0dfuassistant.single")
+            self._sock = sock
+            return True
+        except OSError:
+            return False
+
+    def release(self):
+        if self._sock is not None:
+            try:
+                self._sock.close()
+            except OSError:
+                pass
+            self._sock = None
+        if self._mutex is not None:
+            try:
+                import ctypes
+                ctypes.windll.kernel32.CloseHandle(self._mutex)
+            except OSError:
+                pass
+            self._mutex = None
+
+
 class DFUGuideApp(tk.Tk):
     def __init__(self):
-        super().__init__()
+        super().__init__(className="dfuassistant")
         prefs = self._load_app_prefs()
         self.lang = prefs.get("lang", "zh") if prefs.get("lang") in LANGS else "zh"
         self.theme_pref = prefs.get("theme", "system") if prefs.get("theme") in THEME_MODES else "system"
@@ -990,8 +1095,12 @@ class DFUGuideApp(tk.Tk):
         self.colors = dict(THEMES[self.resolved_theme])
 
         self.title(self._t("app_title"))
-        self.geometry("1080x720")
-        self.minsize(900, 640)
+        sw = max(self.winfo_screenwidth(), 800)
+        sh = max(self.winfo_screenheight(), 600)
+        win_w = min(1080, max(760, sw - 80))
+        win_h = min(720, max(560, sh - 90))
+        self.geometry(f"{win_w}x{win_h}")
+        self.minsize(760, 560)
         self.configure(bg=self.colors["bg"])
         self.family = self._pick_family()
         self.mono = self._pick_mono()
@@ -1042,9 +1151,9 @@ class DFUGuideApp(tk.Tk):
         self._apply_window_icon()
         self._build_ui()
         self._apply_theme(redraw=False)
+        self._bind_shortcuts()
         self._start_detector()
         self.after(100, self._drain_events)
-        self.after(2000, self._poll_system_theme)
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self.show_intro()
 
@@ -1096,15 +1205,33 @@ class DFUGuideApp(tk.Tk):
         self.resolved_theme = _detect_system_theme() if theme_pref == "system" else theme_pref
         self._apply_theme(redraw=True)
 
-    def _poll_system_theme(self):
-        if self._closing:
-            return
-        if self.theme_pref == "system":
-            detected = _detect_system_theme()
+    def _bind_shortcuts(self):
+        self.bind("<Return>", self._on_return_key)
+        self.bind("<Escape>", self._on_escape_key)
+
+    def _on_return_key(self, _event=None):
+        if self.btn_primary.winfo_ismapped() and str(self.btn_primary["state"]) != "disabled":
+            self.btn_primary.invoke()
+            return "break"
+        return None
+
+    def _on_escape_key(self, _event=None):
+        if self.btn_secondary.winfo_ismapped() and str(self.btn_secondary["state"]) != "disabled":
+            self.btn_secondary.invoke()
+            return "break"
+        return None
+
+    def _theme_monitor_loop(self):
+        while not self._closing:
+            time.sleep(THEME_POLL_SECONDS)
+            if self._closing or self.theme_pref != "system":
+                continue
+            try:
+                detected = _detect_system_theme()
+            except Exception:
+                continue
             if detected != self.resolved_theme:
-                self.resolved_theme = detected
-                self._apply_theme(redraw=True)
-        self.after(2000, self._poll_system_theme)
+                self._events.put(("sys_theme", detected))
 
     def _theme_btn_text(self):
         return self._t(f"theme_{self.theme_pref}")
@@ -1265,7 +1392,15 @@ class DFUGuideApp(tk.Tk):
         header.pack(fill="x", padx=26, pady=(18, 6))
         self._header_frame = header
         self._logo_lbl = None
-        logo_path = _asset_path("dfuassistant-header.png")
+        try:
+            tk_scale = float(self.tk.call("tk", "scaling"))
+        except (tk.TclError, ValueError):
+            tk_scale = 1.0
+        logo_candidates = (
+            ("dfuassistant-header@2x.png", "dfuassistant-header.png")
+            if tk_scale >= 1.5 else ("dfuassistant-header.png",)
+        )
+        logo_path = next((p for name in logo_candidates if (p := _asset_path(name)) is not None), None)
         if logo_path is not None:
             try:
                 self._header_logo = tk.PhotoImage(file=str(logo_path))
@@ -1318,7 +1453,7 @@ class DFUGuideApp(tk.Tk):
         left = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         left.pack(side="left", fill="y")
         self._left_panel = left
-        self.phone = tk.Canvas(left, width=352, height=470, bg=c["panel"], highlightthickness=0)
+        self.phone = tk.Canvas(left, width=352, height=430, bg=c["panel"], highlightthickness=0)
         self.phone.pack(padx=6, pady=6)
         self._draw_phone()
 
@@ -1412,44 +1547,44 @@ class DFUGuideApp(tk.Tk):
         c = self.phone
         pal = self.colors
         c.delete("all")
-        x0, y0, x1, y1 = 120, 30, 280, 426
+        x0, y0, x1, y1 = 120, 18, 280, 404
         rounded_rect(c, x0 - 7, y0 - 7, x1 + 7, y1 + 7, 42, fill=pal["phone_shadow"], outline="")
         rounded_rect(c, x0, y0, x1, y1, 34, fill=pal["phone_body"], outline=pal["border"], width=2)
         rounded_rect(c, x0 + 10, y0 + 10, x1 - 10, y1 - 10, 26,
                      fill=pal["phone_screen"], outline=pal["phone_screen_border"], width=1)
-        rounded_rect(c, 174, 38, 226, 52, 7, fill=pal["phone_body"], outline="")
-        c.create_line(190, 45, 210, 45, fill=pal["phone_speaker"], width=2)
-        c.create_oval(216, 42, 222, 48, fill=pal["phone_screen_border"], outline="")
+        rounded_rect(c, 174, 26, 226, 40, 7, fill=pal["phone_body"], outline="")
+        c.create_line(190, 33, 210, 33, fill=pal["phone_speaker"], width=2)
+        c.create_oval(216, 30, 222, 36, fill=pal["phone_screen_border"], outline="")
 
-        c.create_text(200, 88, text=self._device_identity, fill=pal["muted"],
+        c.create_text(200, 76, text=self._device_identity, fill=pal["muted"],
                       font=(self.family, 9), width=150, justify="center")
         self._screen_text = c.create_text(
-            200, 146, text=self._screen_text_val,
+            200, 134, text=self._screen_text_val,
             fill=self._resolve_color(self._screen_color_key),
             font=(self.family, 13, "bold"), width=132, justify="center",
         )
-        c.create_line(178, 400, 222, 400, fill=pal["phone_speaker"], width=3)
+        c.create_line(178, 380, 222, 380, fill=pal["phone_speaker"], width=3)
 
         def button(x0b, y0b, x1b, y1b, key):
             item = rounded_rect(c, x0b, y0b, x1b, y1b, 3,
                                 fill=pal["phone_btn"], outline=pal["phone_btn_border"], width=1)
             self._phone_buttons[key] = item
 
-        button(111, 140, 120, 186, "volup")
-        button(111, 198, 120, 244, "voldown")
-        button(280, 150, 289, 246, "side")
+        button(111, 128, 120, 174, "volup")
+        button(111, 186, 120, 232, "voldown")
+        button(280, 138, 289, 234, "side")
 
         def label(x, y, text, key):
             item = c.create_text(x, y, text=text, fill=pal["muted"], font=(self.family, 10),
                                  anchor="e" if x < 200 else "w")
             self._phone_labels[key] = item
 
-        label(104, 163, self._t("vol_up"), "volup")
-        label(104, 221, self._t("vol_down"), "voldown")
-        label(296, 191, self._t("side_btn"), "side")
-        c.create_line(107, 163, 112, 163, fill=pal["phone_btn_border"])
-        c.create_line(107, 221, 112, 221, fill=pal["phone_btn_border"])
-        c.create_line(289, 191, 294, 191, fill=pal["phone_btn_border"])
+        label(104, 151, self._t("vol_up"), "volup")
+        label(104, 209, self._t("vol_down"), "voldown")
+        label(296, 179, self._t("side_btn"), "side")
+        c.create_line(107, 151, 112, 151, fill=pal["phone_btn_border"])
+        c.create_line(107, 209, 112, 209, fill=pal["phone_btn_border"])
+        c.create_line(289, 179, 294, 179, fill=pal["phone_btn_border"])
         if self._highlight_keys:
             self.set_highlight(self._highlight_keys)
 
@@ -1477,6 +1612,7 @@ class DFUGuideApp(tk.Tk):
             _win_restore_watcher = _WindowsRestoreWatcher()
             _win_restore_watcher.start()
         threading.Thread(target=self._detector_loop, daemon=True).start()
+        threading.Thread(target=self._theme_monitor_loop, daemon=True).start()
 
     def _detector_loop(self):
         last = None
@@ -1488,7 +1624,7 @@ class DFUGuideApp(tk.Tk):
             if status != last:
                 last = status
                 self._events.put(("mode", status))
-            time.sleep(0.5)
+            time.sleep(IDLE_DETECT_SECONDS)
 
     def _drain_events(self):
         if self._closing:
@@ -1503,6 +1639,12 @@ class DFUGuideApp(tk.Tk):
 
     def _handle_event(self, event):
         kind = event[0]
+        if kind == "sys_theme":
+            detected = event[1]
+            if self.theme_pref == "system" and detected in THEMES and detected != self.resolved_theme:
+                self.resolved_theme = detected
+                self._apply_theme(redraw=True)
+            return
         if kind == "mode":
             status = event[1]
             if status == (self.mode, self._has_recovery, self._recovery_ports):
@@ -1807,7 +1949,8 @@ class DFUGuideApp(tk.Tk):
             exe = None if WINDOWS else shutil.which("irecovery")
             ecid = _read_recovery_ecid(target)
             serial = _read_recovery_serial(target)
-            product = PRODUCT_BY_BOARD.get((_serial_number(serial, "CPID"), _serial_number(serial, "BDID")))
+            chip, board = _serial_number(serial, "CPID"), _serial_number(serial, "BDID")
+            product = _product_from_board(chip, board)
             if self._verified_recovery and target == self._verified_recovery[0]:
                 _, product, ecid = self._verified_recovery
             elif not WINDOWS and exe and ecid and not product:
@@ -1817,12 +1960,12 @@ class DFUGuideApp(tk.Tk):
                 watched = _win_restore_recovery_devices()
                 if len(watched) == 1 and (ecid is None or ecid == watched[0].get("ecid")):
                     ecid = watched[0].get("ecid") or ecid
-                    product = PRODUCT_BY_BOARD.get((watched[0].get("chip"), watched[0].get("board")))
+                    product = _product_from_board(watched[0].get("chip"), watched[0].get("board"))
             if WINDOWS and not product:
                 details = _windows_recovery_details()
                 if details and (ecid is None or ecid == details[0]):
                     ecid, chip, board = details
-                    product = PRODUCT_BY_BOARD.get((chip, board))
+                    product = _product_from_board(chip, board)
             if not _supported_product(product or ""):
                 self.show_intro(
                     note=self._t("start_unknown_model") if not product else self._t("supported_text"),
@@ -1980,7 +2123,8 @@ class DFUGuideApp(tk.Tk):
             return
         self._check_guide_usb(token)
         if token == self._guide_token:
-            self.after(GUIDE_POLL_MS, lambda: self._guide_poll(token))
+            interval = GUIDE_NETLINK_POLL_MS if self._guide_socket is not None else GUIDE_POLL_MS
+            self.after(interval, lambda: self._guide_poll(token))
 
     def _check_guide_usb(self, token):
         target = self._guide_target
@@ -2239,14 +2383,21 @@ def main():
     if sys.argv[1:] == ["--check"]:
         print(detect_mode())
         return 0
+    instance_lock = _SingleInstanceLock()
+    if not instance_lock.acquire():
+        print("DFUassistant 已在运行中。", file=sys.stderr)
+        return 0
     try:
-        app = DFUGuideApp()
-    except tk.TclError as exc:
-        print(f"无法启动图形界面：{exc}", file=sys.stderr)
-        if not WINDOWS:
-            print("请在 Linux 桌面会话中运行。", file=sys.stderr)
-        return 1
-    app.mainloop()
+        try:
+            app = DFUGuideApp()
+        except tk.TclError as exc:
+            print(f"无法启动图形界面：{exc}", file=sys.stderr)
+            if not WINDOWS:
+                print("请在 Linux 桌面会话中运行。", file=sys.stderr)
+            return 1
+        app.mainloop()
+    finally:
+        instance_lock.release()
     return 0
 
 

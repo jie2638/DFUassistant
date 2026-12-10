@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk xvfb desktop-file-utils lintian
+      - name: Run unit tests
+        run: xvfb-run -a python3 -B -m unittest -v
+      - name: Validate desktop entry and true-vector SVG
+        run: |
+          desktop-file-validate packaging/dfuassistant.desktop
+          test "$(grep -c '<image' packaging/dfuassistant.svg || true)" -eq 0
+      - name: Build and check Debian package
+        run: |
+          bash packaging/build-deb.sh
+          dpkg-deb --info dist/DFUassistant-*-linux.deb
+          lintian --no-tag-display-limit dist/DFUassistant-*-linux.deb || true
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        run: python -B -m unittest -v

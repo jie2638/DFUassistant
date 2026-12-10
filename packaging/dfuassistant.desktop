@@ -1,8 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=DFU 引导助手
+Name[en]=DFU Assistant
 Comment=USB 检测与 DFU 引导
+Comment[en]=USB device detection and guided DFU entry
 Exec=dfuassistant
 Icon=dfuassistant
 Terminal=false
-Categories=Utility;
+Categories=Utility;System;
+Keywords=DFU;iPhone;iOS;Recovery;Apple;USB;
+StartupWMClass=dfuassistant

@@ -23,6 +23,9 @@ fi
 if [ -f "$HERE/packaging/dfuassistant-header.png" ]; then
     install -m 0644 "$HERE/packaging/dfuassistant-header.png" "$DATA/dfuassistant-header.png"
 fi
+if [ -f "$HERE/packaging/dfuassistant-header@2x.png" ]; then
+    install -m 0644 "$HERE/packaging/dfuassistant-header@2x.png" "$DATA/dfuassistant-header@2x.png"
+fi
 
 cat > "$BIN/dfu-guide" <<EOF
 #!/usr/bin/env bash
@@ -34,11 +37,15 @@ cat > "$APPS/dfu-guide.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=DFU 引导助手
+Name[en]=DFU Assistant
 Comment=iPhone DFU 图文引导
+Comment[en]=USB device detection and guided DFU entry
 Exec="$DATA/dfu-guide"
 Icon=dfuassistant
 Terminal=false
-Categories=Utility;
+Categories=Utility;System;
+Keywords=DFU;iPhone;iOS;Recovery;Apple;USB;
+StartupWMClass=dfuassistant
 EOF
 
 echo "已安装命令行启动器：$BIN/dfu-guide"
