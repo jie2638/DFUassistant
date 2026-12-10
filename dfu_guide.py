@@ -225,10 +225,10 @@ STRINGS = {
         "auto_sending": "发送恢复模式指令",
         "auto_waiting": "等待设备进入恢复模式",
         "auto_wait_sub": "正在检测恢复模式    剩余约 {secs} 秒（最长 {total} 秒）",
-        "auto_ok_note": "已进入恢复模式（已自动重置 auto-boot，重启可正常回到 iOS）。",
+        "auto_ok_note": "已进入恢复模式（已恢复正常开机引导，重启可正常回到 iOS）。",
         "auto_left_note": "设备已离开恢复模式。",
         "exit_title": "正在退出恢复模式",
-        "exit_keep_usb": "正在将 auto-boot 恢复为正常启动并重启设备，请保持 USB 连接。",
+        "exit_keep_usb": "正在恢复正常开机引导并重启设备，请保持 USB 连接。",
         "exit_screen": "正在退出…",
         "exit_sending": "发送退出恢复模式指令",
         "exit_waiting": "等待设备重启进入 iOS",
@@ -348,10 +348,10 @@ STRINGS = {
         "auto_sending": "Sending Recovery Command",
         "auto_waiting": "Waiting for Recovery Mode",
         "auto_wait_sub": "Detecting Recovery Mode    ~{secs}s left (up to {total}s)",
-        "auto_ok_note": "Entered Recovery Mode (auto-boot reset so normal reboot returns to iOS).",
+        "auto_ok_note": "Entered Recovery Mode (normal boot restored; restarting will return to iOS).",
         "auto_left_note": "Device left Recovery Mode.",
         "exit_title": "Exiting Recovery Mode",
-        "exit_keep_usb": "Resetting auto-boot and rebooting your iPhone. Keep USB connected.",
+        "exit_keep_usb": "Restoring normal boot and restarting your iPhone. Keep USB connected.",
         "exit_screen": "Exiting…",
         "exit_sending": "Sending Exit Recovery Command",
         "exit_waiting": "Waiting for iPhone to reboot into iOS",
@@ -1787,6 +1787,7 @@ class DFUGuideApp(tk.Tk):
         self._done_kind = None
         self._done_notes = ()
         self._intro_note = None
+        self._intro_note_key = None
         self._intro_note_level = "ok"
         self._show_manual_recovery = False
         self._phone_buttons = {}
@@ -1965,6 +1966,7 @@ class DFUGuideApp(tk.Tk):
         if self.state == "intro":
             self.show_intro(
                 note=self._intro_note,
+                note_key=self._intro_note_key,
                 note_level=self._intro_note_level,
                 manual_recovery=self._show_manual_recovery,
             )
@@ -2669,7 +2671,7 @@ class DFUGuideApp(tk.Tk):
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
         self.show_intro()
 
-    def show_intro(self, note=None, note_level="ok", manual_recovery=False):
+    def show_intro(self, note=None, note_level="ok", manual_recovery=False, note_key=None):
         self._stop_guide_watch()
         self._seq += 1
         self._auto_token += 1
@@ -2677,6 +2679,7 @@ class DFUGuideApp(tk.Tk):
         self._auto_wait_deadline = None
         self._done_kind = None
         self._intro_note = note
+        self._intro_note_key = note_key
         self._intro_note_level = note_level
         self._show_manual_recovery = bool(manual_recovery and not self._has_recovery and self.mode != "dfu")
         self.state = "intro"
@@ -2691,7 +2694,8 @@ class DFUGuideApp(tk.Tk):
             self._verified_recovery = None
         self._show_product(self._verified_recovery[1] if self._verified_recovery else "")
 
-        blocks = [(note, note_level)] if note else []
+        resolved_note = self._t(note_key) if note_key else note
+        blocks = [(resolved_note, note_level)] if resolved_note else []
         primary = (self._t("btn_rescan"), self._rescan)
         secondary = None
         if self._has_recovery:
@@ -2865,16 +2869,16 @@ class DFUGuideApp(tk.Tk):
             self._verified_recovery = None
             self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
             self.bell()
-            self.show_intro(note=self._t("exit_ok_note"))
+            self.show_intro(note_key="exit_ok_note")
             return
         if kind == "exit_fail":
             reason = event[2]
             if reason == "runtime":
-                msg = self._t("exit_fail_runtime_win" if WINDOWS else "exit_fail_runtime_linux")
+                msg_key = "exit_fail_runtime_win" if WINDOWS else "exit_fail_runtime_linux"
             else:
-                msg = self._t("exit_fail_generic")
+                msg_key = "exit_fail_generic"
             self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
-            self.show_intro(note=msg, note_level="warn")
+            self.show_intro(note_key=msg_key, note_level="warn")
             return
         if kind == "auto_wait":
             self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
@@ -2890,26 +2894,26 @@ class DFUGuideApp(tk.Tk):
             self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
             if target in self._recovery_ports:
                 self.bell()
-                self.show_intro(note=self._t("auto_ok_note"))
+                self.show_intro(note_key="auto_ok_note")
             else:
-                self.show_intro(note=self._t("auto_left_note"), note_level="warn")
+                self.show_intro(note_key="auto_left_note", note_level="warn")
             return
         status = event[2].partition(":")[0]
-        notes = {
-            "runtime": self._t("note_runtime_win" if WINDOWS else "note_runtime_linux"),
-            "service": self._t("note_service"),
-            "device": self._t("note_device"),
-            "multiple": self._t("note_multiple"),
-            "connect": self._t("note_connect"),
-            "trust": self._t("note_trust"),
-            "model": self._t("note_model"),
-            "unsupported": self._t("supported_text"),
-            "rejected": self._t("note_rejected"),
-            "timeout": self._t("note_timeout"),
-            "unconfirmed": self._t("note_unconfirmed"),
+        note_keys = {
+            "runtime": "note_runtime_win" if WINDOWS else "note_runtime_linux",
+            "service": "note_service",
+            "device": "note_device",
+            "multiple": "note_multiple",
+            "connect": "note_connect",
+            "trust": "note_trust",
+            "model": "note_model",
+            "unsupported": "supported_text",
+            "rejected": "note_rejected",
+            "timeout": "note_timeout",
+            "unconfirmed": "note_unconfirmed",
         }
         self.show_intro(
-            note=notes.get(status, notes["service"]),
+            note_key=note_keys.get(status, "note_service"),
             note_level="warn",
             manual_recovery=(status != "unsupported"),
         )
@@ -2927,12 +2931,12 @@ class DFUGuideApp(tk.Tk):
         self._open_guide_socket(token)
         targets = _recovery_targets()
         if len(targets) > 1:
-            note = self._t("start_multi_recovery")
+            note_key = "start_multi_recovery"
         elif targets != [target]:
             self._check_guide_usb(token)
             if token != self._guide_token:  # DFU already appeared at the displayed port.
                 return
-            note = self._t("start_changed")
+            note_key = "start_changed"
         else:
             self._restart_note = ""
             exe = None if WINDOWS else shutil.which("irecovery")
@@ -2957,13 +2961,13 @@ class DFUGuideApp(tk.Tk):
                     product = _product_from_board(chip, board)
             if not _supported_product(product or ""):
                 self.show_intro(
-                    note=self._t("start_unknown_model") if not product else self._t("supported_text"),
+                    note_key="start_unknown_model" if not product else "supported_text",
                     note_level="warn",
                 )
                 return
             if _probe_usb_port(target.port) != UsbReading("recovery", target.devnum):
                 self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
-                self.show_intro(note=self._t("start_changed"), note_level="warn")
+                self.show_intro(note_key="start_changed", note_level="warn")
                 return
             if WINDOWS:
                 self._guide_ecid = ecid
@@ -2990,7 +2994,7 @@ class DFUGuideApp(tk.Tk):
             self._guide_poll(token)
             return
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
-        self.show_intro(note=note, note_level="warn")
+        self.show_intro(note_key=note_key, note_level="warn")
 
     def _open_guide_socket(self, token):
         if WINDOWS:

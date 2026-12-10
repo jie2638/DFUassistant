@@ -620,10 +620,17 @@ class GuideFlowTests(unittest.TestCase):
         self.assertEqual(guide.LANGS, ("zh", "en"))
         self.assertEqual(self.app.lang, "zh")
         self.assertEqual(self.app.btn_primary["text"], "开始两步引导")
+        # Intro status notes re-translate dynamically when toggling language.
+        self.app._auto_busy = True
+        self.app._auto_token += 1
+        self.app._handle_auto_event(("auto_ok", self.app._auto_token, TARGET, "iPhone15,2", 0xABCD))
+        self.assertIn("已进入恢复模式", self.app.info.get("1.0", "end"))
         self.app.btn_lang.invoke()
         self.assertEqual(self.app.lang, "en")
         self.assertEqual(self.app.title(), "DFU Assistant")
         self.assertEqual(self.app.btn_primary["text"], "Start Two-Step Guide")
+        self.assertIn("Entered Recovery Mode", self.app.info.get("1.0", "end"))
+        self.assertNotIn("已进入恢复模式", self.app.info.get("1.0", "end"))
         # Unsupported languages are ignored.
         self.app.set_language("ja")
         self.assertEqual(self.app.lang, "en")
