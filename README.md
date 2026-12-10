@@ -22,7 +22,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 - **系统要求**：Windows 10 / 11 x64。
 - **驱动依赖**：需要本机安装 **Apple Mobile Device Support x64**（或 iTunes / Apple Devices）。
-- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.2.6-win.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
+- **安装方式**：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载并运行 `DFUassistant-1.3.0-win.exe`，安装程序会自动创建开始菜单与桌面快捷方式。
 
 ### 检测与引导特性
 
@@ -52,7 +52,7 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 - **安装方式**：
   - `.deb` 安装（推荐）：从 [Releases](https://github.com/jie2638/DFUassistant/releases) 下载后执行：
     ```bash
-    sudo apt install ./DFUassistant-1.2.6-linux.deb
+    sudo apt install ./DFUassistant-1.3.0-linux.deb
     ```
     按 Debian 打包规范，`.deb` 会安装应用菜单入口（`/usr/share/applications/dfuassistant.desktop`）与全套 `hicolor` 图标并自动刷新缓存，可在系统应用菜单中搜索「DFU 引导助手」或「DFU Assistant」启动（不直接写入用户桌面目录；如需桌面快捷方式可手动复制该 `.desktop` 文件至桌面并赋予可执行权限）。
   - 脚本安装：仓库根目录执行 `bash install.sh`。

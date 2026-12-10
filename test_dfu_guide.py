@@ -659,6 +659,33 @@ class GuideFlowTests(unittest.TestCase):
             self.assertEqual(self.app.resolved_theme, "dark")
             self.assertEqual(self.app.colors["bg"], guide.THEMES["dark"]["bg"])
 
+    def test_workflow_stepper_and_done_screen_retranslate(self):
+        self.status.return_value = ("none", False, ())
+        self.app._rescan()
+        self.assertEqual(self.app._workflow_stage(), 0)
+        self.status.return_value = ("normal", False, ())
+        self.app._rescan()
+        self.assertEqual(self.app._workflow_stage(), 1)
+        self.status.return_value = ("recovery", True, (TARGET,))
+        self.app._rescan()
+        self.assertEqual(self.app._workflow_stage(), 2)
+        self.start()
+        self.app.advance_to(3.0)
+        self.read.return_value = guide.UsbReading("none")
+        self.app.advance_to(3.1)
+        self.app.advance_to(5.1)
+        self.app.advance_to(9.5)
+        self.read.return_value = guide.UsbReading("dfu", 4)
+        self.app.advance_to(9.6)
+        self.assertEqual(self.app.state, "done")
+        self.assertEqual(self.app._workflow_stage(), 3)
+        self.assertIn("检测到 USB 断连", self.app.info.get("1.0", "end"))
+        self.app.set_language("en")
+        info_en = self.app.info.get("1.0", "end")
+        self.assertIn("USB disconnect detected", info_en)
+        self.assertNotIn("检测到 USB 断连", info_en)
+        self.assertIn("DFU detected ~", info_en)
+
 
 if __name__ == "__main__":
     unittest.main()

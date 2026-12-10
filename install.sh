@@ -23,11 +23,22 @@ if [ -f "$HERE/packaging/dfuassistant.png" ]; then
     install -m 0644 "$HERE/packaging/dfuassistant.png" "$DATA/dfuassistant.png"
     install -m 0644 "$HERE/packaging/dfuassistant.png" "$ICONS/dfuassistant.png"
 fi
+if [ -f "$HERE/packaging/dfuassistant.svg" ]; then
+    SVG_ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/scalable/apps"
+    mkdir -p "$SVG_ICONS"
+    install -m 0644 "$HERE/packaging/dfuassistant.svg" "$SVG_ICONS/dfuassistant.svg"
+fi
 if [ -f "$HERE/packaging/dfuassistant-header.png" ]; then
     install -m 0644 "$HERE/packaging/dfuassistant-header.png" "$DATA/dfuassistant-header.png"
 fi
 if [ -f "$HERE/packaging/dfuassistant-header@2x.png" ]; then
     install -m 0644 "$HERE/packaging/dfuassistant-header@2x.png" "$DATA/dfuassistant-header@2x.png"
+fi
+if command -v gtk-update-icon-cache >/dev/null 2>&1 && [ -d "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" ]; then
+    gtk-update-icon-cache -q -f -t "${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor" || true
+fi
+if command -v update-desktop-database >/dev/null 2>&1; then
+    update-desktop-database -q "$APPS" || true
 fi
 
 cat > "$BIN/dfu-guide" <<EOF

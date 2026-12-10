@@ -206,6 +206,10 @@ STRINGS = {
         "btn_exit_recovery": "退出恢复模式",
         "btn_cancel": "取消",
         "btn_restart": "重新开始",
+        "stage_connect": "连接设备",
+        "stage_recovery": "恢复模式",
+        "stage_dfu": "DFU 模式",
+        "shortcut_hint": "Enter 执行主操作  ·  Esc 取消",
         "intro_recovery_title": "设备在恢复模式",
         "intro_recovery_screen": "恢复模式",
         "intro_multi_recovery": "检测到多台恢复模式设备。请只连接目标设备。",
@@ -329,6 +333,10 @@ STRINGS = {
         "btn_exit_recovery": "Exit Recovery Mode",
         "btn_cancel": "Cancel",
         "btn_restart": "Start Over",
+        "stage_connect": "Connect",
+        "stage_recovery": "Recovery",
+        "stage_dfu": "DFU Mode",
+        "shortcut_hint": "Enter Primary Action  ·  Esc Cancel",
         "intro_recovery_title": "Device in Recovery Mode",
         "intro_recovery_screen": "Recovery",
         "intro_multi_recovery": "Multiple recovery devices detected. Keep only the target device connected.",
@@ -502,6 +510,20 @@ def _hex_to_colorref(hx):
     hx = hx.lstrip("#")
     r, g, b = int(hx[0:2], 16), int(hx[2:4], 16), int(hx[4:6], 16)
     return (b << 16) | (g << 8) | r
+
+
+def _set_windows_dpi_awareness():
+    if not WINDOWS:
+        return
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        try:
+            import ctypes
+            ctypes.windll.user32.SetProcessDPIAware()
+        except Exception:
+            pass
 
 
 def _set_windows_app_id():
@@ -1333,7 +1355,12 @@ def _gradient_color(stops, t):
     return _blend_hex(stops[idx], stops[idx + 1], scaled - idx)
 
 
-def _rounded_rect_points(x0, y0, x1, y1, r, steps=10):
+def _is_dark_hex(hx):
+    r, g, b = _hex_to_rgb(hx)
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128
+
+
+def _rounded_rect_points(x0, y0, x1, y1, r, steps=12):
     r = max(0.0, min(float(r), (x1 - x0) / 2.0, (y1 - y0) / 2.0))
     if r < 0.5:
         return [x0, y0, x1, y0, x1, y1, x0, y1]
@@ -1480,7 +1507,7 @@ class PillButton(tk.Canvas):
                  border="#24355a", hover_border="#38bdf8",
                  grad=("#06b6d4", "#3b82f6", "#6366f1"),
                  hover_grad=("#22d3ee", "#60a5fa", "#818cf8"),
-                 padx=18, pady=9, radius=13, min_width=0):
+                 padx=18, pady=9, radius=99, min_width=0, icon=None):
         super().__init__(master, bg=parent_bg, highlightthickness=0, bd=0, cursor="hand2")
         self._text = text
         self._command = command
@@ -1499,6 +1526,7 @@ class PillButton(tk.Canvas):
         self._pady = pady
         self._radius = radius
         self._min_width = min_width
+        self._icon = icon
         self._hover = False
         self._pressed = False
         self._resize_to_content()
@@ -1529,11 +1557,14 @@ class PillButton(tk.Canvas):
         need_redraw = False
         for key in ("text", "command", "state", "variant", "font", "fg", "parent_bg",
                     "fill", "hover_fill", "border", "hover_border", "grad", "hover_grad",
-                    "padx", "pady", "radius", "min_width"):
+                    "padx", "pady", "radius", "min_width", "icon"):
             if key in opts:
                 val = opts.pop(key)
                 setattr(self, f"_{key}", val)
-                if key in ("text", "font", "padx", "pady", "min_width"):
+                if key == "command":
+                    self._hover = False
+                    self._pressed = False
+                if key in ("text", "font", "padx", "pady", "min_width", "icon"):
                     need_resize = True
                 need_redraw = True
         # Ignore legacy tk.Button color keys passed by callers if any
@@ -1560,31 +1591,71 @@ class PillButton(tk.Canvas):
             th = f.metrics("linespace")
         except tk.TclError:
             tw, th = len(self._text or " ") * 10, 18
-        w = max(self._min_width, tw + self._padx * 2 + 4)
-        h = max(28, th + self._pady * 2 + 2)
+        icon_w = 18 if self._icon else 0
+        w = max(self._min_width, tw + icon_w + self._padx * 2 + 6)
+        h = max(30, th + self._pady * 2 + 4)
         super().configure(width=w, height=h)
         self._btn_w = w
         self._btn_h = h
 
+    def _draw_icon(self, ix, iy, color):
+        kind = self._icon
+        if kind == "sun":
+            self.create_oval(ix - 3, iy - 3, ix + 3, iy + 3, outline=color, width=1.4, fill="")
+            for deg in range(0, 360, 45):
+                rad = math.radians(deg)
+                self.create_line(
+                    ix + 4.5 * math.cos(rad), iy + 4.5 * math.sin(rad),
+                    ix + 6.2 * math.cos(rad), iy + 6.2 * math.sin(rad),
+                    fill=color, width=1.2, capstyle="round",
+                )
+        elif kind == "moon":
+            self.create_arc(ix - 5, iy - 5, ix + 5, iy + 5, start=45, extent=255,
+                            style="arc", outline=color, width=1.6)
+            self.create_arc(ix - 2, iy - 5, ix + 6, iy + 3, start=105, extent=155,
+                            style="arc", outline=color, width=1.2)
+        elif kind == "auto":
+            self.create_oval(ix - 5, iy - 5, ix + 5, iy + 5, outline=color, width=1.4, fill="")
+            self.create_arc(ix - 5, iy - 5, ix + 5, iy + 5, start=90, extent=180,
+                            style="pieslice", fill=color, outline="")
+        elif kind == "globe":
+            self.create_oval(ix - 5.5, iy - 5.5, ix + 5.5, iy + 5.5, outline=color, width=1.3, fill="")
+            self.create_oval(ix - 2.6, iy - 5.5, ix + 2.6, iy + 5.5, outline=color, width=1.1, fill="")
+            self.create_line(ix - 5.2, iy, ix + 5.2, iy, fill=color, width=1.1)
+
     def _redraw(self):
         self.delete("all")
         w, h = getattr(self, "_btn_w", 80), getattr(self, "_btn_h", 34)
-        r = min(self._radius, (h - 4) / 2.0)
         dy = 1 if self._pressed else 0
-        x0, y0, x1, y1 = 2, 1 + dy, w - 2, h - 2 + dy
+        x0, y0, x1, y1 = 2, 1 + dy, w - 2, h - 3 + dy
+        r = min(self._radius, (y1 - y0) / 2.0)
         disabled = self._state == "disabled"
         if self._variant == "primary":
             stops = self._hover_grad if (self._hover and not disabled) else self._grad
             if disabled:
                 stops = tuple(_blend_hex(s, self._parent_bg, 0.5) for s in stops)
-            outline = _blend_hex(stops[-1], "#ffffff", 0.35 if self._hover else 0.15)
-            _draw_gradient_pill(self, x0, y0, x1, y1, r, stops, outline=outline, width=1.1, gloss=not disabled)
+            elif not self._pressed:
+                glow = _blend_hex(self._parent_bg, stops[len(stops) // 2], 0.32 if self._hover else 0.18)
+                rounded_rect(self, x0, y0 + 2, x1, y1 + 2.5, r, fill=glow, outline="")
+            outline = _blend_hex(stops[-1], "#ffffff", 0.42 if self._hover else 0.2)
+            _draw_gradient_pill(self, x0, y0, x1, y1, r, stops, outline=outline, width=1.15, gloss=not disabled)
         else:
             bg = self._hover_fill if (self._hover and not disabled) else self._fill
             bd = self._hover_border if (self._hover and not disabled) else self._border
             rounded_rect(self, x0, y0, x1, y1, r, fill=bg, outline=bd, width=1.2)
         fg = _blend_hex(self._fg, self._parent_bg, 0.45) if disabled else self._fg
-        self.create_text(w / 2.0, (y0 + y1) / 2.0, text=self._text, fill=fg, font=self._font)
+        cy = (y0 + y1) / 2.0
+        if self._icon:
+            try:
+                tw = tkfont.Font(root=self, font=self._font).measure(self._text or " ")
+            except tk.TclError:
+                tw = len(self._text or " ") * 9
+            total_w = 18 + tw
+            start_x = (w - total_w) / 2.0
+            self._draw_icon(start_x + 6, cy, fg)
+            self.create_text(start_x + 18, cy, text=self._text, fill=fg, font=self._font, anchor="w")
+        else:
+            self.create_text(w / 2.0, cy, text=self._text, fill=fg, font=self._font)
 
     def _on_enter(self, _e):
         if self._state != "disabled":
@@ -1654,9 +1725,161 @@ class StatusPill(tk.Canvas):
         tx = pad_l + dot_space
         self.create_text(tx, cy, text=name, fill=color, font=font_name, anchor="w")
         if has_code:
+            code_fg = _blend_hex(color, "#ffffff", 0.28) if _is_dark_hex(bg) else color
             self.create_text(tx + w_name + gap, cy + 0.5, text=code,
-                             fill=_blend_hex(color, "#ffffff", 0.25) if bg < "#404040" else color,
-                             font=font_code, anchor="w")
+                             fill=code_fg, font=font_code, anchor="w")
+
+
+class WorkflowStepper(tk.Canvas):
+    """Sleek 3-stage visual journey stepper (Connect -> Recovery -> DFU)."""
+
+    def __init__(self, master, panel_bg="#0e1528"):
+        super().__init__(master, bg=panel_bg, highlightthickness=0, bd=0, height=58)
+        self._labels = ("", "", "")
+        self._stage = 0  # 0=disconnected, 1=normal, 2=recovery/guide, 3=dfu done
+        self._colors = dict(THEMES["dark"])
+        self._font_label = ("TkDefaultFont", 9)
+        self._font_num = ("TkDefaultFont", 8, "bold")
+        self.bind("<Configure>", lambda _e: self._redraw())
+
+    def update_stepper(self, labels, stage, colors, font_label, font_num):
+        self._labels = tuple(labels)
+        self._stage = stage
+        self._colors = dict(colors)
+        self._font_label = font_label
+        self._font_num = font_num
+        self.configure(bg=colors["panel"])
+        self._redraw()
+
+    def _redraw(self):
+        self.delete("all")
+        w = max(self.winfo_width(), 240)
+        h = max(self.winfo_height(), 56)
+        c = self._colors
+        bg = c["panel"]
+        # Soft recessed capsule track behind stepper
+        track_bg = _blend_hex(bg, c["panel2"], 0.65)
+        rounded_rect(self, 1, 2, w - 2, h - 2, 16, fill=track_bg, outline=c["border"], width=1)
+        pad_x = max(56, min(92, w * 0.14))
+        xs = (pad_x, w / 2.0, w - pad_x)
+        cy = 22
+        nr = 11
+        # Connector bars between nodes
+        for i in range(2):
+            x0 = xs[i] + nr + 6
+            x1 = xs[i + 1] - nr - 6
+            if x1 <= x0:
+                continue
+            done_seg = self._stage > (i + 1)
+            active_seg = self._stage == (i + 1)
+            if done_seg:
+                _draw_gradient_pill(self, x0, cy - 1.5, x1, cy + 1.5, 1.5, c["green_grad"])
+            elif active_seg:
+                _draw_gradient_pill(self, x0, cy - 1.5, x1, cy + 1.5, 1.5, c["grad_bar"])
+            else:
+                self.create_line(x0, cy, x1, cy, fill=c["border"], width=2, capstyle="round")
+
+        # Draw the 3 stage nodes + labels
+        for idx, (cx, label) in enumerate(zip(xs, self._labels)):
+            completed = self._stage > idx
+            active = self._stage == idx
+            if completed:
+                node_col = c["green"]
+                self.create_oval(cx - nr - 3, cy - nr - 3, cx + nr + 3, cy + nr + 3,
+                                 fill=_blend_hex(track_bg, node_col, 0.22), outline="")
+                self.create_oval(cx - nr, cy - nr, cx + nr, cy + nr, fill=node_col, outline="")
+                # Crisp vector checkmark
+                self.create_line(cx - 4.2, cy + 0.3, cx - 1.2, cy + 3.4, cx + 4.5, cy - 3.2,
+                                 fill=c["banner_fg"], width=2.0, capstyle="round", joinstyle="round")
+                txt_col = c["green"]
+            elif active:
+                node_col = c["amber"] if idx == 1 else c["accent"]
+                self.create_oval(cx - nr - 4, cy - nr - 4, cx + nr + 4, cy + nr + 4,
+                                 fill=_blend_hex(track_bg, node_col, 0.25), outline="")
+                self.create_oval(cx - nr, cy - nr, cx + nr, cy + nr,
+                                 fill=bg, outline=node_col, width=2.0)
+                self.create_text(cx, cy, text=f"0{idx + 1}", fill=node_col, font=self._font_num)
+                txt_col = c["fg"]
+            else:
+                self.create_oval(cx - nr, cy - nr, cx + nr, cy + nr,
+                                 fill=bg, outline=c["border"], width=1.4)
+                self.create_text(cx, cy, text=f"0{idx + 1}", fill=c["muted"], font=self._font_num)
+                txt_col = c["muted"]
+            self.create_text(cx, h - 13, text=label, fill=txt_col, font=self._font_label)
+
+
+class PhaseLabel(tk.Canvas):
+    """Text label that smoothly transforms into a rounded neon pill when banner=True."""
+
+    def __init__(self, master, text="", bg="#0e1528", fg="#f8fafc", font=None):
+        super().__init__(master, bg=bg, highlightthickness=0, bd=0, height=34)
+        self._text = text
+        self._parent_bg = bg
+        self._fg = fg
+        self._banner_bg = bg
+        self._banner = False
+        self._font = font or ("TkDefaultFont", 15, "bold")
+        self.bind("<Configure>", lambda _e: self._redraw())
+        self._redraw()
+
+    def __getitem__(self, key):
+        if key == "text":
+            return self._text
+        return super().__getitem__(key)
+
+    def cget(self, key):
+        if key == "text":
+            return self._text
+        return super().cget(key)
+
+    def configure(self, cnf=None, **kw):
+        opts = dict(cnf or {})
+        opts.update(kw)
+        if "text" in opts:
+            self._text = opts.pop("text")
+        if "fg" in opts:
+            self._fg = opts.pop("fg")
+        if "font" in opts:
+            self._font = opts.pop("font")
+        if "banner" in opts:
+            self._banner = bool(opts.pop("banner"))
+        if "parent_bg" in opts:
+            self._parent_bg = opts.pop("parent_bg")
+        if "bg" in opts:
+            val = opts.pop("bg")
+            if self._banner:
+                self._banner_bg = val
+            else:
+                self._parent_bg = val
+        for legacy in ("padx", "pady", "anchor", "justify"):
+            opts.pop(legacy, None)
+        if opts:
+            super().configure(**opts)
+        super().configure(bg=self._parent_bg)
+        self._redraw()
+
+    config = configure
+
+    def _redraw(self):
+        self.delete("all")
+        try:
+            f = tkfont.Font(root=self, font=self._font)
+            tw = f.measure(self._text or " ")
+            th = f.metrics("linespace")
+        except tk.TclError:
+            tw, th = len(self._text or " ") * 14, 22
+        h = max(32, th + (12 if self._banner else 4))
+        if abs(int(self.cget("height")) - h) > 1:
+            super().configure(height=h)
+        cy = h / 2.0
+        if self._banner:
+            w = max(self.winfo_width(), tw + 32)
+            pw = min(w - 2, tw + 28)
+            r = (h - 4) / 2.0
+            rounded_rect(self, 1, 2, 1 + pw, h - 2, r, fill=self._banner_bg, outline="")
+            self.create_text(15, cy, text=self._text, fill=self._fg, font=self._font, anchor="w")
+        else:
+            self.create_text(0, cy, text=self._text, fill=self._fg, font=self._font, anchor="w")
 
 
 def _asset_path(name):
@@ -1677,7 +1900,7 @@ def _read_app_version():
                 return ver
         except OSError:
             pass
-    return "1.2.6"
+    return "1.3.0"
 
 
 APP_VERSION = _read_app_version()
@@ -1695,11 +1918,15 @@ class _SingleInstanceLock:
             try:
                 import ctypes
                 kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+                kernel32.CreateMutexW.argtypes = [ctypes.c_void_p, ctypes.c_int, ctypes.c_wchar_p]
+                kernel32.CreateMutexW.restype = ctypes.c_void_p
+                kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+                kernel32.CloseHandle.restype = ctypes.c_int
                 handle = kernel32.CreateMutexW(None, False, "Local\\DFUassistantSingleInstance")
                 if not handle:
                     return True
                 if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS
-                    kernel32.CloseHandle(handle)
+                    kernel32.CloseHandle(ctypes.c_void_p(handle))
                     return False
                 self._mutex = handle
             except OSError:
@@ -1723,7 +1950,10 @@ class _SingleInstanceLock:
         if self._mutex is not None:
             try:
                 import ctypes
-                ctypes.windll.kernel32.CloseHandle(self._mutex)
+                kernel32 = ctypes.windll.kernel32
+                kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+                kernel32.CloseHandle.restype = ctypes.c_int
+                kernel32.CloseHandle(ctypes.c_void_p(self._mutex))
             except OSError:
                 pass
             self._mutex = None
@@ -1739,10 +1969,15 @@ class DFUGuideApp(tk.Tk):
         self.colors = dict(THEMES[self.resolved_theme])
 
         self.title(self._t("app_title"))
+        try:
+            tk_scale = float(self.tk.call("tk", "scaling"))
+        except (tk.TclError, ValueError):
+            tk_scale = 1.3333
+        ui_scale = max(1.0, min(1.35, tk_scale / 1.3333))
         sw = max(self.winfo_screenwidth(), 800)
         sh = max(self.winfo_screenheight(), 600)
-        win_w = min(1080, max(760, sw - 80))
-        win_h = min(720, max(560, sh - 90))
+        win_w = min(int(round(1080 * ui_scale)), max(760, sw - 80))
+        win_h = min(int(round(724 * ui_scale)), max(560, sh - 90))
         self.geometry(f"{win_w}x{win_h}")
         self.minsize(760, 560)
         self.configure(bg=self.colors["bg"])
@@ -1769,7 +2004,7 @@ class DFUGuideApp(tk.Tk):
         self._volume_started_at = None
         self._recovery_left_at = None
         self._restart_proc = None
-        self._restart_note = ""
+        self._restart_parts = []
         self._auto_token = 0
         self._auto_busy = False
         self._auto_kind = "enter"
@@ -1785,7 +2020,8 @@ class DFUGuideApp(tk.Tk):
         self._screen_color_key = "muted"
         self._highlight_keys = ()
         self._done_kind = None
-        self._done_notes = ()
+        self._done_has_timing = False
+        self._done_dfu_elapsed = None
         self._intro_note = None
         self._intro_note_key = None
         self._intro_note_level = "ok"
@@ -1795,9 +2031,11 @@ class DFUGuideApp(tk.Tk):
         self._phone_lines = {}
         self._phone_labels = {}
         self._phone_callout_bgs = {}
+        self._phone_aura_far = None
         self._phone_aura_outer = None
         self._phone_aura = None
         self._screen_arc = None
+        self._screen_arc2 = None
         self._screen_text = None
         self._screen_ring = None
         self._icon_image = None
@@ -1893,6 +2131,37 @@ class DFUGuideApp(tk.Tk):
     def _theme_btn_text(self):
         return self._t(f"theme_{self.theme_pref}")
 
+    def _theme_btn_icon(self):
+        return {"system": "auto", "light": "sun", "dark": "moon"}[self.theme_pref]
+
+    def _format_restart_note(self):
+        return "".join(self._t(key, **kw) for key, kw in self._restart_parts)
+
+    def _workflow_stage(self):
+        if self.state == "done":
+            return 3 if self._done_kind == "success" else 2
+        if self.state in ("hold_both", "hold_volume_down", "detect"):
+            return 2
+        if self.state == "busy":
+            return 1 if self._auto_kind == "enter" else 2
+        if self.mode == "dfu":
+            return 3
+        if self._has_recovery:
+            return 2
+        if self.mode == "normal":
+            return 1
+        return 0
+
+    def _refresh_stepper(self):
+        c = self.colors
+        self._stepper.update_stepper(
+            labels=(self._t("stage_connect"), self._t("stage_recovery"), self._t("stage_dfu")),
+            stage=self._workflow_stage(),
+            colors=c,
+            font_label=(self.display_family, 9, "bold"),
+            font_num=(self.mono, 8, "bold"),
+        )
+
     def _apply_theme(self, redraw=True):
         c = self.colors = dict(THEMES[self.resolved_theme])
         self.configure(bg=c["bg"])
@@ -1910,8 +2179,8 @@ class DFUGuideApp(tk.Tk):
                 fill=c["button"], hover_fill=c["button_hover"],
                 border=c["border"], hover_border=c["border_hover"],
             )
-        self.btn_theme.configure(text=self._theme_btn_text())
-        self.btn_lang.configure(text=self._t("lang_btn"))
+        self.btn_theme.configure(text=self._theme_btn_text(), icon=self._theme_btn_icon())
+        self.btn_lang.configure(text=self._t("lang_btn"), icon="globe")
 
         self._body_frame.configure(bg=c["bg"])
         self._left_card.set_theme(c["bg"], c["panel"], c["border"], c["shadow"], c["grad_bar"])
@@ -1923,9 +2192,11 @@ class DFUGuideApp(tk.Tk):
 
         self._footer_card.set_theme(c["bg"], c["panel"], c["border"], c["shadow"], None)
         self._footer_row.configure(bg=c["panel"])
-        self._count_box.configure(bg=c["panel"])
-        self.count_lbl.configure(bg=c["panel"], fg=self._resolve_color(self._count_color_key))
-        self.count_unit.configure(bg=c["panel"], fg=c["muted"])
+        pod_bg = _blend_hex(c["panel"], c["panel2"], 0.72)
+        self._count_pod.set_theme(c["panel"], pod_bg, c["border"], c["panel"], None)
+        self._count_box.configure(bg=pod_bg)
+        self.count_lbl.configure(bg=pod_bg, fg=self._resolve_color(self._count_color_key))
+        self.count_unit.configure(bg=pod_bg, fg=c["muted"])
         self._btn_box.configure(bg=c["panel"])
         self.btn_primary.configure(
             parent_bg=c["panel"], fg=c["accent_fg"],
@@ -1939,12 +2210,15 @@ class DFUGuideApp(tk.Tk):
         self._text_box.configure(bg=c["panel"])
         phase_col = self._resolve_color(self._phase_color_key)
         self.phase_lbl.configure(
+            parent_bg=c["panel"],
+            banner=self._phase_banner,
             fg=c["banner_fg"] if self._phase_banner else phase_col,
             bg=phase_col if self._phase_banner else c["panel"],
         )
         self.sub_lbl.configure(bg=c["panel"], fg=c["muted"])
         self.bar.configure(bg=c["panel"])
         self._meta_bar.configure(bg=c["bg"])
+        self._shortcut_lbl.configure(bg=c["bg"], fg=c["muted"])
         self.version_lbl.configure(bg=c["bg"], fg=c["muted"])
         _apply_windows_titlebar_theme(self, self.resolved_theme == "dark", caption_hex=c["bg"])
         if WINDOWS and self._ico_path is not None:
@@ -1959,8 +2233,9 @@ class DFUGuideApp(tk.Tk):
         self.title(self._t("app_title"))
         self._brand_lbl.configure(text=self._t("app_title"))
         self._subtitle_lbl.configure(text=self._t("app_subtitle"))
-        self.btn_theme.configure(text=self._theme_btn_text())
-        self.btn_lang.configure(text=self._t("lang_btn"))
+        self._shortcut_lbl.configure(text=self._t("shortcut_hint"))
+        self.btn_theme.configure(text=self._theme_btn_text(), icon=self._theme_btn_icon())
+        self.btn_lang.configure(text=self._t("lang_btn"), icon="globe")
         self._draw_phone()
         self._refresh_status()
         if self.state == "intro":
@@ -2001,7 +2276,13 @@ class DFUGuideApp(tk.Tk):
             self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             if self._recovery_left_at is not None:
                 self._set_sub(self._t("usb_disconnected_live", sec=self._recovery_left_at))
-            elif not self._restart_note:
+            elif self._restart_parts:
+                note = self._format_restart_note()
+                if self._restart_parts[0][0] == "restart_changed":
+                    self._set_sub(note)
+                else:
+                    self._set_sub(self._t("keep_holding_both", note=note))
+            else:
                 self._set_sub(self._t("hold_both_sub"))
         elif self.state == "hold_volume_down":
             self.title_lbl.configure(text=self._t("guide_title"))
@@ -2021,7 +2302,7 @@ class DFUGuideApp(tk.Tk):
             self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
         elif self.state == "done":
             if self._done_kind == "success":
-                self._render_success_view(self._done_notes)
+                self._render_success_view()
             elif self._done_kind == "failure":
                 self._render_failure_view()
 
@@ -2135,7 +2416,7 @@ class DFUGuideApp(tk.Tk):
             variant="secondary", font=(self.family, 9), fg=c["fg"], parent_bg=c["bg"],
             fill=c["button"], hover_fill=c["button_hover"],
             border=c["border"], hover_border=c["border_hover"],
-            padx=13, pady=6, radius=15,
+            padx=13, pady=6, radius=99, icon=self._theme_btn_icon(),
         )
         self.btn_theme.pack(side="left", padx=(0, 8))
         self.btn_lang = PillButton(
@@ -2143,7 +2424,7 @@ class DFUGuideApp(tk.Tk):
             variant="secondary", font=(self.family, 9), fg=c["fg"], parent_bg=c["bg"],
             fill=c["button"], hover_fill=c["button_hover"],
             border=c["border"], hover_border=c["border_hover"],
-            padx=13, pady=6, radius=15,
+            padx=13, pady=6, radius=99, icon="globe",
         )
         self.btn_lang.pack(side="left")
 
@@ -2153,7 +2434,7 @@ class DFUGuideApp(tk.Tk):
 
         left_card = RoundedCard(
             body, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
-            shadow=c["shadow"], radius=20, pad_x=6, pad_top=8, pad_bot=6,
+            shadow=c["shadow"], radius=22, pad_x=6, pad_top=8, pad_bot=6,
             accent_stops=c["grad_bar"], width=368, height=414,
         )
         left_card.pack(side="left", fill="y")
@@ -2164,7 +2445,7 @@ class DFUGuideApp(tk.Tk):
 
         right_card = RoundedCard(
             body, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
-            shadow=c["shadow"], radius=20, pad_x=10, pad_top=10, pad_bot=10,
+            shadow=c["shadow"], radius=22, pad_x=10, pad_top=10, pad_bot=10,
             accent_stops=c["grad_bar"],
         )
         right_card.pack(side="left", fill="both", expand=True, padx=(16, 0))
@@ -2173,37 +2454,48 @@ class DFUGuideApp(tk.Tk):
 
         self.title_lbl = tk.Label(right, text="", bg=c["panel"], fg=c["fg"],
                                   font=(self.display_family, 21, "bold"), anchor="w", justify="left")
-        self.title_lbl.pack(fill="x", padx=20, pady=(16, 10))
+        self.title_lbl.pack(fill="x", padx=20, pady=(14, 10))
+
+        self._stepper = WorkflowStepper(right, panel_bg=c["panel"])
+        self._stepper.pack(fill="x", padx=20, pady=(0, 14))
 
         self.info = tk.Text(right, bg=c["panel"], fg=c["text"], bd=0, highlightthickness=0,
                             relief="flat", wrap="word", cursor="arrow", insertwidth=0,
-                            font=(self.family, 11), spacing1=3, spacing3=4)
+                            font=(self.family, 11), spacing1=3, spacing3=5)
         self.info.pack(fill="both", expand=True, padx=20, pady=(0, 12))
         self.info.configure(state="disabled")
         self._configure_info_tags()
 
         footer_card = RoundedCard(
             self, parent_bg=c["bg"], panel_bg=c["panel"], border=c["border"],
-            shadow=c["shadow"], radius=20, pad_x=12, pad_top=8, pad_bot=8,
-            accent_stops=None, auto_height=True, height=124,
+            shadow=c["shadow"], radius=22, pad_x=12, pad_top=8, pad_bot=8,
+            accent_stops=None, auto_height=True, height=130,
         )
         footer_card.pack(fill="x", padx=26, pady=(12, 4))
         self._footer_card = footer_card
         footer = footer_card.inner
 
         row = tk.Frame(footer, bg=c["panel"])
-        row.pack(fill="x", padx=14, pady=(8, 10))
+        row.pack(fill="x", padx=12, pady=(6, 10))
         self._footer_row = row
 
-        count_box = tk.Frame(row, bg=c["panel"])
-        count_box.pack(side="left")
+        pod_bg = _blend_hex(c["panel"], c["panel2"], 0.72)
+        count_pod = RoundedCard(
+            row, parent_bg=c["panel"], panel_bg=pod_bg, border=c["border"],
+            shadow=c["panel"], radius=16, pad_x=12, pad_top=6, pad_bot=6,
+            accent_stops=None, width=124, height=74,
+        )
+        count_pod.pack(side="left")
+        self._count_pod = count_pod
+        count_box = tk.Frame(count_pod.inner, bg=pod_bg)
+        count_box.pack(expand=True)
         self._count_box = count_box
-        self.count_lbl = tk.Label(count_box, text="—", bg=c["panel"], fg=c["accent"],
-                                  font=(self.mono, 44, "bold"), width=3, anchor="e")
+        self.count_lbl = tk.Label(count_box, text="—", bg=pod_bg, fg=c["accent"],
+                                  font=(self.mono, 32, "bold"), anchor="center")
         self.count_lbl.pack(side="left")
-        self.count_unit = tk.Label(count_box, text="", bg=c["panel"], fg=c["muted"],
+        self.count_unit = tk.Label(count_box, text="", bg=pod_bg, fg=c["muted"],
                                    font=(self.family, 10))
-        self.count_unit.pack(side="left", anchor="s", pady=(0, 11))
+        self.count_unit.pack(side="left", anchor="s", pady=(0, 7), padx=(2, 0))
 
         btn_box = tk.Frame(row, bg=c["panel"])
         btn_box.pack(side="right")
@@ -2212,32 +2504,37 @@ class DFUGuideApp(tk.Tk):
             btn_box, text="", variant="primary",
             font=(self.display_family, 11, "bold"), fg=c["accent_fg"], parent_bg=c["panel"],
             grad=c["cta_grad"], hover_grad=c["cta_hover_grad"],
-            padx=22, pady=10, radius=14, min_width=126,
+            padx=24, pady=10, radius=99, min_width=132,
         )
         self.btn_secondary = PillButton(
             btn_box, text="", variant="secondary",
             font=(self.family, 10), fg=c["fg"], parent_bg=c["panel"],
             fill=c["button"], hover_fill=c["button_hover"],
             border=c["border"], hover_border=c["border_hover"],
-            padx=18, pady=9, radius=14,
+            padx=18, pady=9, radius=99,
         )
 
         text_box = tk.Frame(row, bg=c["panel"])
         text_box.pack(side="left", fill="both", expand=True, padx=(18, 16))
         self._text_box = text_box
-        self.phase_lbl = tk.Label(text_box, text=self._t("ready"), bg=c["panel"], fg=c["fg"],
-                                  font=(self.display_family, 15, "bold"), anchor="w", justify="left")
-        self.phase_lbl.pack(fill="x", anchor="w")
+        self.phase_lbl = PhaseLabel(text_box, text=self._t("ready"), bg=c["panel"], fg=c["fg"],
+                                    font=(self.display_family, 15, "bold"))
+        self.phase_lbl.pack(fill="x", anchor="w", pady=(6, 0))
         self.sub_lbl = tk.Label(text_box, text="", bg=c["panel"], fg=c["muted"],
                                 font=(self.family, 10), anchor="w", justify="left")
         self.sub_lbl.pack(fill="x", anchor="w", pady=(3, 0))
 
         self.bar = tk.Canvas(footer, height=12, bg=c["panel"], highlightthickness=0)
-        self.bar.pack(fill="x", padx=14, pady=(0, 8))
+        self.bar.pack(fill="x", padx=12, pady=(0, 8))
         self.bar.bind("<Configure>", lambda _e: self._draw_bar())
 
         meta_bar = tk.Frame(self, bg=c["bg"])
         self._meta_bar = meta_bar
+        self._shortcut_lbl = tk.Label(
+            meta_bar, text=self._t("shortcut_hint"), bg=c["bg"], fg=c["muted"],
+            font=(self.family, 8), anchor="w",
+        )
+        self._shortcut_lbl.pack(side="left")
         self.version_lbl = tk.Label(
             meta_bar, text=f"v{APP_VERSION}", bg=c["bg"], fg=c["muted"],
             font=(self.mono, 9), anchor="e",
@@ -2308,15 +2605,18 @@ class DFUGuideApp(tk.Tk):
             for gy in range(20, 384, 22):
                 c.create_oval(gx - 1, gy - 1, gx + 1, gy + 1, fill=grid_col, outline="")
 
-        # Two-layer feathered ambient aura glow behind the iPhone X (reacts to state color)
+        # Three-layer feathered radial aurora bloom behind the iPhone X (reacts to state color)
         aura_col = self._aura_color(self._screen_color_key)
-        aura_outer = _blend_hex(pal["panel"], aura_col, 0.45)
+        self._phone_aura_far = c.create_oval(
+            cx - 134, cy - 178, cx + 134, cy + 178,
+            fill=_blend_hex(pal["panel"], aura_col, 0.28), outline="",
+        )
         self._phone_aura_outer = c.create_oval(
-            cx - 122, cy - 166, cx + 122, cy + 166,
-            fill=aura_outer, outline="",
+            cx - 112, cy - 152, cx + 112, cy + 152,
+            fill=_blend_hex(pal["panel"], aura_col, 0.62), outline="",
         )
         self._phone_aura = c.create_oval(
-            cx - 96, cy - 134, cx + 96, cy + 134,
+            cx - 88, cy - 122, cx + 88, cy + 122,
             fill=aura_col, outline="",
         )
 
@@ -2333,10 +2633,15 @@ class DFUGuideApp(tk.Tk):
         # Jet-black glass front bezel
         rounded_rect(c, x0, y0, x1, y1, 30, fill=pal["phone_body"], outline="")
 
-        # Edge-to-edge OLED display
+        # Edge-to-edge OLED display + subtle specular diagonal glass sheen
         sx0, sy0, sx1, sy1 = x0 + 7, y0 + 7, x1 - 7, y1 - 7
         rounded_rect(c, sx0, sy0, sx1, sy1, 24,
                      fill=pal["phone_screen"], outline=pal["phone_screen_border"], width=1)
+        sheen_col = _blend_hex(pal["phone_screen"], "#38bdf8", 0.05)
+        c.create_polygon(
+            sx0 + 18, sy0 + 2, sx1 - 36, sy0 + 2, sx0 + 2, sy0 + 126, sx0 + 2, sy0 + 24,
+            fill=sheen_col, outline="",
+        )
 
         # Authentic iPhone X wide top Notch (flush with top bezel, curved bottom corners)
         nw = 36
@@ -2377,12 +2682,12 @@ class DFUGuideApp(tk.Tk):
         self._screen_arc = c.create_arc(
             cx - 46, ring_y - 46, cx + 46, ring_y + 46,
             start=25, extent=130, style="arc",
-            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.5,
+            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.6,
         )
-        c.create_arc(
+        self._screen_arc2 = c.create_arc(
             cx - 46, ring_y - 46, cx + 46, ring_y + 46,
             start=205, extent=130, style="arc",
-            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.5,
+            outline=_blend_hex(ring_col, pal["phone_halo_bg"], 0.45), width=1.6,
         )
         self._screen_ring = c.create_oval(
             cx - 39, ring_y - 39, cx + 39, ring_y + 39,
@@ -2461,6 +2766,7 @@ class DFUGuideApp(tk.Tk):
             font_name=(self.display_family, 10, "bold"),
             font_code=(self.mono, 9),
         )
+        self._refresh_stepper()
 
     # ---------- 状态检测 ----------
 
@@ -2521,13 +2827,13 @@ class DFUGuideApp(tk.Tk):
             if token != self._guide_token:
                 return
             if kind == "helper_ok":
-                self._restart_note = f"{self._restart_note}{self._t('restart_sent')}"
+                self._restart_parts.append(("restart_sent", {}))
                 if self.state == "hold_both" and self._recovery_left_at is None:
-                    self._set_sub(self._t("keep_holding_both", note=self._restart_note))
+                    self._set_sub(self._t("keep_holding_both", note=self._format_restart_note()))
             elif kind == "helper_fail":
-                self._restart_note += self._t("restart_fail")
+                self._restart_parts.append(("restart_fail", {}))
                 if self.state == "hold_both" and self._recovery_left_at is None:
-                    self._set_sub(self._t("keep_holding_both", note=self._restart_note))
+                    self._set_sub(self._t("keep_holding_both", note=self._format_restart_note()))
 
     # ---------- 通用面板 ----------
 
@@ -2566,11 +2872,11 @@ class DFUGuideApp(tk.Tk):
         col = self._resolve_color(color)
         self.phase_lbl.config(
             text=text,
+            parent_bg=self.colors["panel"],
+            banner=banner,
             fg=self.colors["banner_fg"] if banner else col,
             bg=col if banner else self.colors["panel"],
-            font=(self.display_family, 17 if banner else 15, "bold"),
-            padx=12 if banner else 0,
-            pady=4 if banner else 0,
+            font=(self.display_family, 15 if banner else 15, "bold"),
         )
 
     def _set_sub(self, text):
@@ -2616,18 +2922,23 @@ class DFUGuideApp(tk.Tk):
         self._screen_color_key = color or "muted"
         col = self._screen_color(self._screen_color_key)
         aura_col = self._aura_color(self._screen_color_key)
+        if self._phone_aura_far is not None:
+            self.phone.itemconfigure(
+                self._phone_aura_far,
+                fill=_blend_hex(self.colors["panel"], aura_col, 0.28),
+            )
         if self._phone_aura_outer is not None:
             self.phone.itemconfigure(
                 self._phone_aura_outer,
-                fill=_blend_hex(self.colors["panel"], aura_col, 0.45),
+                fill=_blend_hex(self.colors["panel"], aura_col, 0.62),
             )
         if self._phone_aura is not None:
             self.phone.itemconfigure(self._phone_aura, fill=aura_col)
+        arc_col = _blend_hex(col, self.colors["phone_halo_bg"], 0.45)
         if self._screen_arc is not None:
-            self.phone.itemconfigure(
-                self._screen_arc,
-                outline=_blend_hex(col, self.colors["phone_halo_bg"], 0.45),
-            )
+            self.phone.itemconfigure(self._screen_arc, outline=arc_col)
+        if self._screen_arc2 is not None:
+            self.phone.itemconfigure(self._screen_arc2, outline=arc_col)
         if self._screen_ring is not None:
             self.phone.itemconfigure(self._screen_ring, outline=col)
         if self._screen_text is not None:
@@ -2759,6 +3070,7 @@ class DFUGuideApp(tk.Tk):
         self._auto_kind = "enter"
         self._auto_wait_deadline = None
         self.state = "busy"
+        self._refresh_stepper()
         self.title_lbl.config(text=self._t("auto_title"))
         self._set_info([(self._t("auto_keep_usb"), "p")])
         self.set_highlight(())
@@ -2781,6 +3093,7 @@ class DFUGuideApp(tk.Tk):
         self._auto_kind = "exit"
         self._auto_wait_deadline = None
         self.state = "busy"
+        self._refresh_stepper()
         self.title_lbl.config(text=self._t("exit_title"))
         self._set_info([(self._t("exit_keep_usb"), "p")])
         self.set_highlight(())
@@ -2808,7 +3121,10 @@ class DFUGuideApp(tk.Tk):
                 self._events.put(("exit_ok", token))
                 return
             time.sleep(0.25)
-        self._events.put(("exit_ok", token))
+        if _probe_usb_port(target.port) == UsbReading("recovery", target.devnum):
+            self._events.put(("exit_fail", token, "failed"))
+        else:
+            self._events.put(("exit_ok", token))
 
     def _auto_recovery_worker(self, token):
         previous = set(_recovery_targets())
@@ -2938,7 +3254,7 @@ class DFUGuideApp(tk.Tk):
                 return
             note_key = "start_changed"
         else:
-            self._restart_note = ""
+            self._restart_parts = []
             exe = None if WINDOWS else shutil.which("irecovery")
             ecid = _read_recovery_ecid(target)
             serial = _read_recovery_serial(target)
@@ -2990,7 +3306,7 @@ class DFUGuideApp(tk.Tk):
             if ecid and (WINDOWS or exe):
                 self.after(RECOVERY_RESTART_MS, self._attempt_recovery_restart, token, exe, ecid)
             else:
-                self._restart_note = self._t("restart_unused")
+                self._restart_parts = [("restart_unused", {})]
             self._guide_poll(token)
             return
         self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
@@ -3037,16 +3353,16 @@ class DFUGuideApp(tk.Tk):
             return
         actual = _read_recovery_ecid(self._guide_target)
         if actual != ecid and (not WINDOWS or actual is not None):
-            self._restart_note = self._t("restart_changed")
-            self._set_sub(self._restart_note)
+            self._restart_parts = [("restart_changed", {})]
+            self._set_sub(self._format_restart_note())
             return
         elapsed_ms = (time.monotonic() - self._hold_started_at) * 1000
         remaining_ms = int(RECOVERY_RESTART_CUTOFF_MS - elapsed_ms)
         if remaining_ms <= 0:
-            self._restart_note = self._t("restart_missed")
+            self._restart_parts = [("restart_missed", {})]
             return
-        self._restart_note = self._t("restart_started", sec=elapsed_ms / 1000)
-        self._set_sub(self._t("keep_holding_both", note=self._restart_note))
+        self._restart_parts = [("restart_started", {"sec": elapsed_ms / 1000})]
+        self._set_sub(self._t("keep_holding_both", note=self._format_restart_note()))
         threading.Thread(
             target=self._recovery_helper_worker,
             args=(token, exe, ecid), daemon=True,
@@ -3096,8 +3412,8 @@ class DFUGuideApp(tk.Tk):
     def _expire_recovery_restart(self, token):
         if (token == self._guide_token and self._stop_recovery_restart()
                 and self.state == "hold_both" and self._recovery_left_at is None):
-            self._restart_note += self._t("restart_timeout")
-            self._set_sub(self._t("keep_holding_both", note=self._restart_note))
+            self._restart_parts.append(("restart_timeout", {}))
+            self._set_sub(self._t("keep_holding_both", note=self._format_restart_note()))
 
     def _stop_recovery_restart(self):
         proc, self._restart_proc = self._restart_proc, None
@@ -3267,19 +3583,23 @@ class DFUGuideApp(tk.Tk):
         tick()
 
     def _timing_notes(self):
-        notes = [(self._restart_note, "dim")] if self._restart_note else []
+        restart_note = self._format_restart_note()
+        notes = [(restart_note, "dim")] if restart_note else []
         elapsed = self._recovery_left_at
         notes.append((self._t("usb_disconnected_note", sec=elapsed) if elapsed is not None
                       else self._t("usb_not_disconnected_note"), "dim"))
         return notes
 
-    def _render_success_view(self, notes):
+    def _render_success_view(self):
+        notes = self._timing_notes() if self._done_has_timing else []
+        if self._done_dfu_elapsed is not None:
+            notes.append((self._t("dfu_timing_note", sec=self._done_dfu_elapsed), "dim"))
         self.title_lbl.config(text=self._t("success_title"))
         self._set_info([
             (self._t("success_ok"), "ok"),
             ("", "p"),
             (self._t("success_release"), "h"),
-        ] + list(notes))
+        ] + notes)
         self.set_highlight(())
         self._set_screen(self._t("success_screen"), "green")
         self._set_phase(self._t("success_title"), "green", banner=True)
@@ -3289,19 +3609,18 @@ class DFUGuideApp(tk.Tk):
         self._set_buttons((self._t("btn_restart"), self.show_intro), None)
 
     def _success(self):
-        notes = self._timing_notes() if self.state in ("hold_both", "hold_volume_down", "detect") else []
-        if self.state == "hold_volume_down":
-            elapsed = time.monotonic() - self._volume_started_at
-            notes.append((self._t("dfu_timing_note", sec=elapsed), "dim"))
+        self._done_has_timing = self.state in ("hold_both", "hold_volume_down", "detect")
+        self._done_dfu_elapsed = (
+            time.monotonic() - self._volume_started_at if self.state == "hold_volume_down" else None
+        )
         self._stop_guide_watch()
         self._seq += 1
         self._auto_busy = False
         self.state = "done"
         self._done_kind = "success"
-        self._done_notes = tuple(notes)
         self._guide_mode = "dfu"
         self._refresh_status()
-        self._render_success_view(notes)
+        self._render_success_view()
         self.bell()
 
     def _render_failure_view(self):
@@ -3381,6 +3700,7 @@ def main():
         if len(args) == 2 and args[0] == "--exit-recovery" and args[1].isascii() and args[1].isdecimal():
             from win_recovery import exit_recovery
             return 0 if exit_recovery(int(args[1])) else 1
+        _set_windows_dpi_awareness()
         _set_windows_app_id()
     if sys.argv[1:] == ["--check"]:
         print(detect_mode())
