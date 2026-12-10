@@ -56,55 +56,75 @@ AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 THEMES = {
     "dark": {
-        "bg": "#0d1117",
-        "panel": "#161b22",
-        "panel2": "#1f2630",
-        "border": "#30363d",
-        "fg": "#e6edf3",
-        "text": "#c9d1d9",
-        "muted": "#8b949e",
-        "accent": "#58a6ff",
-        "accent_fg": "#0b1220",
-        "accent_hover": "#79b8ff",
-        "green": "#3fb950",
-        "amber": "#d29922",
-        "red": "#f85149",
-        "yellow": "#f2cc60",
-        "button": "#21262d",
-        "mono_fg": "#9fb3c8",
-        "phone_shadow": "#090d12",
-        "phone_body": "#0e141c",
-        "phone_screen": "#070b10",
-        "phone_screen_border": "#1d2633",
-        "phone_speaker": "#2a3644",
-        "phone_btn": "#2b3440",
-        "phone_btn_border": "#46525f",
-        "banner_fg": "#0d1117",
+        "bg": "#080c14",
+        "panel": "#0f172a",
+        "panel2": "#1e293b",
+        "border": "#24324a",
+        "accent_line": "#38bdf8",
+        "fg": "#f8fafc",
+        "text": "#cbd5e1",
+        "muted": "#94a3b8",
+        "accent": "#38bdf8",
+        "accent_cta": "#2563eb",
+        "accent_fg": "#ffffff",
+        "accent_hover": "#3b82f6",
+        "green": "#10b981",
+        "amber": "#f59e0b",
+        "red": "#f43f5e",
+        "yellow": "#fbbf24",
+        "button": "#162033",
+        "button_hover": "#23324d",
+        "pill_bg": "#111c30",
+        "mono_fg": "#7dd3fc",
+        "phone_shadow": "#04070d",
+        "phone_steel": "#475569",
+        "phone_steel_hi": "#64748b",
+        "phone_body": "#0b101b",
+        "phone_screen": "#050810",
+        "phone_screen_border": "#172033",
+        "phone_speaker": "#283548",
+        "phone_antenna": "#334155",
+        "phone_btn": "#334155",
+        "phone_btn_border": "#64748b",
+        "phone_halo_bg": "#0c1424",
+        "phone_screen_muted": "#64748b",
+        "screen_accent": "#38bdf8",
+        "banner_fg": "#080c14",
     },
     "light": {
-        "bg": "#f6f8fa",
+        "bg": "#f1f5f9",
         "panel": "#ffffff",
-        "panel2": "#eaeef2",
-        "border": "#d0d7de",
-        "fg": "#1f2328",
-        "text": "#24292f",
-        "muted": "#656d76",
-        "accent": "#0969da",
+        "panel2": "#e2e8f0",
+        "border": "#dbe4f0",
+        "accent_line": "#2563eb",
+        "fg": "#0f172a",
+        "text": "#1e293b",
+        "muted": "#475569",
+        "accent": "#2563eb",
+        "accent_cta": "#2563eb",
         "accent_fg": "#ffffff",
-        "accent_hover": "#0550ae",
-        "green": "#1a7f37",
-        "amber": "#9a6700",
-        "red": "#cf222e",
-        "yellow": "#bf8700",
-        "button": "#eaeef2",
-        "mono_fg": "#0550ae",
-        "phone_shadow": "#d8dee4",
-        "phone_body": "#24292f",
-        "phone_screen": "#0f1419",
-        "phone_screen_border": "#32383f",
-        "phone_speaker": "#424a53",
-        "phone_btn": "#57606a",
-        "phone_btn_border": "#6e7781",
+        "accent_hover": "#1d4ed8",
+        "green": "#059669",
+        "amber": "#d97706",
+        "red": "#e11d48",
+        "yellow": "#d97706",
+        "button": "#f8fafc",
+        "button_hover": "#e2e8f0",
+        "pill_bg": "#f8fafc",
+        "mono_fg": "#1d4ed8",
+        "phone_shadow": "#cbd5e1",
+        "phone_steel": "#94a3b8",
+        "phone_steel_hi": "#e2e8f0",
+        "phone_body": "#111827",
+        "phone_screen": "#090d16",
+        "phone_screen_border": "#1e293b",
+        "phone_speaker": "#334155",
+        "phone_antenna": "#64748b",
+        "phone_btn": "#64748b",
+        "phone_btn_border": "#94a3b8",
+        "phone_halo_bg": "#111827",
+        "phone_screen_muted": "#94a3b8",
+        "screen_accent": "#38bdf8",
         "banner_fg": "#ffffff",
     },
 }
@@ -1105,6 +1125,21 @@ def _asset_path(name):
     return None
 
 
+def _read_app_version():
+    path = _asset_path("VERSION")
+    if path is not None:
+        try:
+            ver = path.read_text(encoding="utf-8").strip()
+            if re.fullmatch(r"\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?", ver):
+                return ver
+        except OSError:
+            pass
+    return "1.2.3"
+
+
+APP_VERSION = _read_app_version()
+
+
 class _SingleInstanceLock:
     """Prevent duplicate GUI instances from contending for USB/netlink resources."""
 
@@ -1185,7 +1220,7 @@ class DFUGuideApp(tk.Tk):
         self._guide_socket = None
         self._guide_mode = "unknown"
         self._verified_recovery = None
-        self._device_identity = "iPhone"
+        self._device_identity = "iPhone X"
         self._hold_started_at = None
         self._volume_started_at = None
         self._recovery_left_at = None
@@ -1210,8 +1245,11 @@ class DFUGuideApp(tk.Tk):
         self._intro_note_level = "ok"
         self._show_manual_recovery = False
         self._phone_buttons = {}
+        self._phone_glows = {}
+        self._phone_lines = {}
         self._phone_labels = {}
         self._screen_text = None
+        self._screen_ring = None
         self._icon_image = None
         self._header_logo = None
 
@@ -1303,6 +1341,10 @@ class DFUGuideApp(tk.Tk):
     def _theme_btn_text(self):
         return self._t(f"theme_{self.theme_pref}")
 
+    def _bind_hover(self, widget, normal_key, hover_key):
+        widget.bind("<Enter>", lambda _e: widget.configure(bg=self.colors[hover_key]))
+        widget.bind("<Leave>", lambda _e: widget.configure(bg=self.colors[normal_key]))
+
     def _apply_theme(self, redraw=True):
         c = self.colors = dict(THEMES[self.resolved_theme])
         self.configure(bg=c["bg"])
@@ -1312,14 +1354,14 @@ class DFUGuideApp(tk.Tk):
         self._brand_lbl.configure(bg=c["bg"], fg=c["fg"])
         self._subtitle_lbl.configure(bg=c["bg"], fg=c["muted"])
         self._right_header.configure(bg=c["bg"])
-        self._status_box.configure(bg=c["bg"])
+        self._status_box.configure(bg=c["pill_bg"], highlightbackground=c["border"])
         self._controls_box.configure(bg=c["bg"])
-        self.dot.configure(bg=c["bg"])
-        self.status_lbl.configure(bg=c["bg"])
+        self.dot.configure(bg=c["pill_bg"])
+        self.status_lbl.configure(bg=c["pill_bg"])
         for btn in (self.btn_theme, self.btn_lang):
             btn.configure(
                 bg=c["button"], fg=c["fg"],
-                activebackground=c["panel2"], activeforeground=c["fg"],
+                activebackground=c["button_hover"], activeforeground=c["fg"],
                 highlightbackground=c["border"],
             )
         self.btn_theme.configure(text=self._theme_btn_text())
@@ -1327,8 +1369,10 @@ class DFUGuideApp(tk.Tk):
 
         self._body_frame.configure(bg=c["bg"])
         self._left_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self._left_accent.configure(bg=c["accent_line"])
         self.phone.configure(bg=c["panel"])
         self._right_panel.configure(bg=c["panel"], highlightbackground=c["border"])
+        self._right_accent.configure(bg=c["accent_line"])
         self.title_lbl.configure(bg=c["panel"], fg=c["fg"])
         self.info.configure(bg=c["panel"], fg=c["text"])
         self._configure_info_tags()
@@ -1340,12 +1384,13 @@ class DFUGuideApp(tk.Tk):
         self.count_unit.configure(bg=c["panel"], fg=c["muted"])
         self._btn_box.configure(bg=c["panel"])
         self.btn_primary.configure(
-            bg=c["accent"], fg=c["accent_fg"],
+            bg=c["accent_cta"], fg=c["accent_fg"],
             activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
         )
         self.btn_secondary.configure(
             bg=c["button"], fg=c["fg"],
-            activebackground=c["panel2"], activeforeground=c["fg"],
+            activebackground=c["button_hover"], activeforeground=c["fg"],
+            highlightbackground=c["border"],
         )
         self._text_box.configure(bg=c["panel"])
         phase_col = self._resolve_color(self._phase_color_key)
@@ -1355,6 +1400,8 @@ class DFUGuideApp(tk.Tk):
         )
         self.sub_lbl.configure(bg=c["panel"], fg=c["muted"])
         self.bar.configure(bg=c["panel"])
+        self._meta_bar.configure(bg=c["bg"])
+        self.version_lbl.configure(bg=c["bg"], fg=c["muted"])
         _apply_windows_titlebar_theme(self, self.resolved_theme == "dark")
         if redraw:
             self._draw_phone()
@@ -1442,8 +1489,8 @@ class DFUGuideApp(tk.Tk):
     def _pick_family(self):
         installed = set(tkfont.families(self))
         for name in (
-            "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
-            "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Microsoft YaHei",
+            "Microsoft YaHei UI", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC",
+            "Segoe UI Variable", "WenQuanYi Micro Hei", "WenQuanYi Zen Hei", "Microsoft YaHei",
             "PingFang SC", "DejaVu Sans",
         ):
             if name in installed:
@@ -1452,7 +1499,7 @@ class DFUGuideApp(tk.Tk):
 
     def _pick_mono(self):
         installed = set(tkfont.families(self))
-        for name in ("JetBrains Mono", "DejaVu Sans Mono", "Consolas", "Liberation Mono", "Courier New"):
+        for name in ("JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", "Consolas", "Liberation Mono", "Courier New"):
             if name in installed:
                 return name
         return self.family
@@ -1460,7 +1507,7 @@ class DFUGuideApp(tk.Tk):
     def _build_ui(self):
         c = self.colors
         header = tk.Frame(self, bg=c["bg"])
-        header.pack(fill="x", padx=26, pady=(18, 6))
+        header.pack(fill="x", padx=26, pady=(18, 8))
         self._header_frame = header
         self._logo_lbl = None
         try:
@@ -1476,46 +1523,52 @@ class DFUGuideApp(tk.Tk):
             try:
                 self._header_logo = tk.PhotoImage(file=str(logo_path))
                 self._logo_lbl = tk.Label(header, image=self._header_logo, bg=c["bg"], bd=0)
-                self._logo_lbl.pack(side="left", padx=(0, 10))
+                self._logo_lbl.pack(side="left", padx=(0, 12))
             except tk.TclError:
                 self._header_logo = None
         self._brand_lbl = tk.Label(header, text=self._t("app_title"), bg=c["bg"], fg=c["fg"],
                                    font=(self.family, 19, "bold"))
         self._brand_lbl.pack(side="left")
         self._subtitle_lbl = tk.Label(header, text=self._t("app_subtitle"), bg=c["bg"],
-                                      fg=c["muted"], font=(self.family, 10))
+                                      fg=c["muted"], font=(self.family, 9))
         self._subtitle_lbl.pack(side="left", padx=(14, 0), pady=(7, 0))
 
         right_header = tk.Frame(header, bg=c["bg"])
         right_header.pack(side="right")
         self._right_header = right_header
 
-        status_box = tk.Frame(right_header, bg=c["bg"])
+        status_box = tk.Frame(
+            right_header, bg=c["pill_bg"],
+            highlightbackground=c["border"], highlightthickness=1,
+            padx=12, pady=5,
+        )
         status_box.pack(side="right")
         self._status_box = status_box
-        self.dot = tk.Canvas(status_box, width=16, height=16, bg=c["bg"], highlightthickness=0)
+        self.dot = tk.Canvas(status_box, width=16, height=16, bg=c["pill_bg"], highlightthickness=0)
         self.dot.pack(side="left")
-        self.status_lbl = tk.Label(status_box, text=self._t("detecting"), bg=c["bg"],
-                                   fg=c["muted"], font=(self.family, 11, "bold"))
-        self.status_lbl.pack(side="left", padx=(4, 0))
+        self.status_lbl = tk.Label(status_box, text=self._t("detecting"), bg=c["pill_bg"],
+                                   fg=c["muted"], font=(self.family, 10, "bold"))
+        self.status_lbl.pack(side="left", padx=(6, 0))
 
         controls_box = tk.Frame(right_header, bg=c["bg"])
-        controls_box.pack(side="right", padx=(0, 14))
+        controls_box.pack(side="right", padx=(0, 12))
         self._controls_box = controls_box
         self.btn_theme = tk.Button(
             controls_box, text=self._theme_btn_text(), command=self.cycle_theme,
-            bg=c["button"], fg=c["fg"], activebackground=c["panel2"], activeforeground=c["fg"],
-            font=(self.family, 9), relief="flat", bd=0, padx=10, pady=4,
+            bg=c["button"], fg=c["fg"], activebackground=c["button_hover"], activeforeground=c["fg"],
+            font=(self.family, 9), relief="flat", bd=0, padx=11, pady=5,
             highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
         )
         self.btn_theme.pack(side="left", padx=(0, 6))
+        self._bind_hover(self.btn_theme, "button", "button_hover")
         self.btn_lang = tk.Button(
             controls_box, text=self._t("lang_btn"), command=self.toggle_language,
-            bg=c["button"], fg=c["fg"], activebackground=c["panel2"], activeforeground=c["fg"],
-            font=(self.family, 9), relief="flat", bd=0, padx=10, pady=4,
+            bg=c["button"], fg=c["fg"], activebackground=c["button_hover"], activeforeground=c["fg"],
+            font=(self.family, 9), relief="flat", bd=0, padx=11, pady=5,
             highlightthickness=1, highlightbackground=c["border"], cursor="hand2",
         )
         self.btn_lang.pack(side="left")
+        self._bind_hover(self.btn_lang, "button", "button_hover")
 
         body = tk.Frame(self, bg=c["bg"])
         body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
@@ -1524,54 +1577,61 @@ class DFUGuideApp(tk.Tk):
         left = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         left.pack(side="left", fill="y")
         self._left_panel = left
-        self.phone = tk.Canvas(left, width=352, height=430, bg=c["panel"], highlightthickness=0)
-        self.phone.pack(padx=6, pady=6)
+        self._left_accent = tk.Frame(left, height=2, bg=c["accent_line"])
+        self._left_accent.pack(fill="x", side="top")
+        self.phone = tk.Canvas(left, width=352, height=396, bg=c["panel"], highlightthickness=0)
+        self.phone.pack(padx=6, pady=(6, 6))
         self._draw_phone()
 
         right = tk.Frame(body, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
         right.pack(side="left", fill="both", expand=True, padx=(16, 0))
         self._right_panel = right
+        self._right_accent = tk.Frame(right, height=2, bg=c["accent_line"])
+        self._right_accent.pack(fill="x", side="top")
 
         self.title_lbl = tk.Label(right, text="", bg=c["panel"], fg=c["fg"],
-                                  font=(self.family, 23, "bold"), anchor="w", justify="left")
-        self.title_lbl.pack(fill="x", padx=28, pady=(26, 10))
+                                  font=(self.family, 22, "bold"), anchor="w", justify="left")
+        self.title_lbl.pack(fill="x", padx=28, pady=(22, 10))
 
         self.info = tk.Text(right, bg=c["panel"], fg=c["text"], bd=0, highlightthickness=0,
                             relief="flat", wrap="word", cursor="arrow", insertwidth=0,
-                            font=(self.family, 12), spacing1=1, spacing3=2)
-        self.info.pack(fill="both", expand=True, padx=28, pady=(0, 18))
+                            font=(self.family, 12), spacing1=2, spacing3=3)
+        self.info.pack(fill="both", expand=True, padx=28, pady=(0, 16))
         self.info.configure(state="disabled")
         self._configure_info_tags()
 
         footer = tk.Frame(self, bg=c["panel"], highlightbackground=c["border"], highlightthickness=1)
-        footer.pack(fill="x", padx=26, pady=(14, 22))
+        footer.pack(fill="x", padx=26, pady=(12, 6))
         self._footer_panel = footer
 
         row = tk.Frame(footer, bg=c["panel"])
-        row.pack(fill="x", padx=26, pady=(16, 10))
+        row.pack(fill="x", padx=24, pady=(14, 10))
         self._footer_row = row
 
         count_box = tk.Frame(row, bg=c["panel"])
         count_box.pack(side="left")
         self._count_box = count_box
         self.count_lbl = tk.Label(count_box, text="—", bg=c["panel"], fg=c["accent"],
-                                  font=(self.mono, 52, "bold"), width=3, anchor="e")
+                                  font=(self.mono, 48, "bold"), width=3, anchor="e")
         self.count_lbl.pack(side="left")
         self.count_unit = tk.Label(count_box, text="", bg=c["panel"], fg=c["muted"],
                                    font=(self.family, 11))
-        self.count_unit.pack(side="left", anchor="s", pady=(0, 14))
+        self.count_unit.pack(side="left", anchor="s", pady=(0, 12))
 
         btn_box = tk.Frame(row, bg=c["panel"])
         btn_box.pack(side="right")
         self._btn_box = btn_box
-        self.btn_primary = tk.Button(btn_box, text="", bg=c["accent"], fg=c["accent_fg"],
+        self.btn_primary = tk.Button(btn_box, text="", bg=c["accent_cta"], fg=c["accent_fg"],
                                      activebackground=c["accent_hover"], activeforeground=c["accent_fg"],
                                      font=(self.family, 11, "bold"), relief="flat", bd=0,
-                                     padx=20, pady=10, cursor="hand2")
+                                     padx=22, pady=10, cursor="hand2")
+        self._bind_hover(self.btn_primary, "accent_cta", "accent_hover")
         self.btn_secondary = tk.Button(btn_box, text="", bg=c["button"], fg=c["fg"],
-                                       activebackground=c["panel2"], activeforeground=c["fg"],
+                                       activebackground=c["button_hover"], activeforeground=c["fg"],
                                        font=(self.family, 11), relief="flat", bd=0,
-                                       padx=16, pady=10, cursor="hand2")
+                                       highlightthickness=1, highlightbackground=c["border"],
+                                       padx=18, pady=9, cursor="hand2")
+        self._bind_hover(self.btn_secondary, "button", "button_hover")
 
         text_box = tk.Frame(row, bg=c["panel"])
         text_box.pack(side="left", fill="both", expand=True, padx=(20, 16))
@@ -1583,24 +1643,33 @@ class DFUGuideApp(tk.Tk):
                                 font=(self.family, 10), anchor="w", justify="left")
         self.sub_lbl.pack(fill="x", anchor="w", pady=(3, 0))
 
-        self.bar = tk.Canvas(footer, height=8, bg=c["panel"], highlightthickness=0)
-        self.bar.pack(fill="x", padx=26, pady=(0, 16))
+        self.bar = tk.Canvas(footer, height=12, bg=c["panel"], highlightthickness=0)
+        self.bar.pack(fill="x", padx=24, pady=(0, 14))
         self.bar.bind("<Configure>", lambda _e: self._draw_bar())
 
-        # 底部倒计时区优先占位，窗口变小时也不被正文挤掉。
+        meta_bar = tk.Frame(self, bg=c["bg"])
+        self._meta_bar = meta_bar
+        self.version_lbl = tk.Label(
+            meta_bar, text=f"v{APP_VERSION}", bg=c["bg"], fg=c["muted"],
+            font=(self.mono, 9), anchor="e",
+        )
+        self.version_lbl.pack(side="right")
+
+        # 底部版本号与倒计时区优先占位，窗口变小时也不被正文挤掉。
         body.pack_forget()
         footer.pack_forget()
-        footer.pack(side="bottom", fill="x", padx=26, pady=(14, 22))
+        meta_bar.pack(side="bottom", fill="x", padx=28, pady=(0, 8))
+        footer.pack(side="bottom", fill="x", padx=26, pady=(12, 4))
         body.pack(fill="both", expand=True, padx=26, pady=(6, 0))
 
     def _configure_info_tags(self):
         c = self.colors
-        self.info.tag_configure("h", font=(self.family, 15, "bold"), foreground=c["fg"],
-                                spacing1=12, spacing3=5)
+        self.info.tag_configure("h", font=(self.family, 14, "bold"), foreground=c["fg"],
+                                spacing1=10, spacing3=5)
         self.info.tag_configure("p", font=(self.family, 12), foreground=c["text"],
-                                spacing1=2, spacing3=5)
-        self.info.tag_configure("dim", font=(self.family, 11), foreground=c["muted"],
-                                spacing1=5, spacing3=7)
+                                spacing1=2, spacing3=6)
+        self.info.tag_configure("dim", font=(self.family, 10), foreground=c["muted"],
+                                spacing1=6, spacing3=6)
         self.info.tag_configure("ok", font=(self.family, 12, "bold"), foreground=c["green"],
                                 spacing1=4, spacing3=6)
         self.info.tag_configure("warn", font=(self.family, 12, "bold"), foreground=c["amber"],
@@ -1608,59 +1677,127 @@ class DFUGuideApp(tk.Tk):
         self.info.tag_configure("bad", font=(self.family, 12, "bold"), foreground=c["red"],
                                 spacing1=4, spacing3=6)
         self.info.tag_configure("step", font=(self.family, 12), foreground=c["text"],
-                                lmargin1=6, lmargin2=20, spacing1=3, spacing3=4)
+                                lmargin1=8, lmargin2=24, spacing1=4, spacing3=5)
         self.info.tag_configure("step_on", font=(self.family, 13, "bold"), foreground=c["yellow"],
-                                lmargin1=6, lmargin2=20, spacing1=4, spacing3=5)
+                                lmargin1=8, lmargin2=24, spacing1=5, spacing3=6)
         self.info.tag_configure("mono", font=(self.mono, 11), foreground=c["mono_fg"],
                                 lmargin1=12, lmargin2=12, spacing1=2, spacing3=5)
+
+    def _screen_color(self, key_or_hex):
+        if key_or_hex == "accent":
+            return self.colors["screen_accent"]
+        return self._resolve_color(key_or_hex)
 
     def _draw_phone(self):
         c = self.phone
         pal = self.colors
         c.delete("all")
-        x0, y0, x1, y1 = 120, 18, 280, 404
-        rounded_rect(c, x0 - 7, y0 - 7, x1 + 7, y1 + 7, 42, fill=pal["phone_shadow"], outline="")
-        rounded_rect(c, x0, y0, x1, y1, 34, fill=pal["phone_body"], outline=pal["border"], width=2)
-        rounded_rect(c, x0 + 10, y0 + 10, x1 - 10, y1 - 10, 26,
+        self._phone_buttons.clear()
+        self._phone_glows.clear()
+        self._phone_lines.clear()
+        self._phone_labels.clear()
+
+        # Authentic iPhone X proportions with comfortable top & bottom breathing margin.
+        x0, y0, x1, y1 = 106, 16, 250, 376
+        cx = (x0 + x1) // 2
+
+        # Soft layered ambient shadow
+        rounded_rect(c, x0 - 7, y0 - 4, x1 + 7, y1 + 8, 38, fill=pal["phone_shadow"], outline="")
+        # Polished stainless steel outer frame (signature iPhone X metallic band)
+        rounded_rect(c, x0 - 3, y0 - 3, x1 + 3, y1 + 3, 34,
+                     fill=pal["phone_steel"], outline=pal["phone_steel_hi"], width=1.5)
+        # Four subtle iPhone X stainless-steel antenna breaks
+        for ay in (46, y1 - 32):
+            c.create_line(x0 - 3, ay, x0, ay, fill=pal["phone_antenna"], width=3)
+            c.create_line(x1, ay, x1 + 3, ay, fill=pal["phone_antenna"], width=3)
+
+        # Jet-black glass front bezel
+        rounded_rect(c, x0, y0, x1, y1, 30, fill=pal["phone_body"], outline="")
+
+        # Edge-to-edge OLED display
+        sx0, sy0, sx1, sy1 = x0 + 7, y0 + 7, x1 - 7, y1 - 7
+        rounded_rect(c, sx0, sy0, sx1, sy1, 24,
                      fill=pal["phone_screen"], outline=pal["phone_screen_border"], width=1)
-        rounded_rect(c, 174, 26, 226, 40, 7, fill=pal["phone_body"], outline="")
-        c.create_line(190, 33, 210, 33, fill=pal["phone_speaker"], width=2)
-        c.create_oval(216, 30, 222, 36, fill=pal["phone_screen_border"], outline="")
 
-        c.create_text(200, 76, text=self._device_identity, fill=pal["muted"],
-                      font=(self.family, 9), width=150, justify="center")
-        self._screen_text = c.create_text(
-            200, 134, text=self._screen_text_val,
-            fill=self._resolve_color(self._screen_color_key),
-            font=(self.family, 13, "bold"), width=132, justify="center",
+        # Authentic iPhone X wide top Notch (flush with top bezel, curved bottom corners)
+        nw = 36
+        nh = 16
+        notch_pts = [
+            cx - nw - 6, sy0,
+            cx - nw, sy0,
+            cx - nw + 2, sy0 + nh,
+            cx - nw + 10, sy0 + nh,
+            cx + nw - 10, sy0 + nh,
+            cx + nw - 2, sy0 + nh,
+            cx + nw, sy0,
+            cx + nw + 6, sy0,
+        ]
+        c.create_polygon(notch_pts, smooth=True, fill=pal["phone_body"], outline="")
+        c.create_rectangle(cx - nw - 2, sy0 - 1, cx + nw + 2, sy0 + 6, fill=pal["phone_body"], outline="")
+        # Earpiece speaker slit + Face ID / TrueDepth front camera dot inside notch
+        c.create_line(cx - 13, sy0 + 8, cx + 9, sy0 + 8, fill=pal["phone_speaker"], width=3, capstyle="round")
+        c.create_oval(cx + 16, sy0 + 5, cx + 22, sy0 + 11, fill="#0f172a", outline="#38bdf8", width=1)
+
+        # Subtle iPhone X status bar ears ("9:41" left, micro battery right)
+        c.create_text(sx0 + 16, sy0 + 9, text="9:41", fill="#94a3b8",
+                      font=(self.mono, 7, "bold"))
+        bx, by = sx1 - 23, sy0 + 6
+        c.create_rectangle(bx, by, bx + 13, by + 6, outline="#94a3b8", fill="", width=1)
+        c.create_rectangle(bx + 2, by + 2, bx + 10, by + 4, fill="#94a3b8", outline="")
+        c.create_rectangle(bx + 14, by + 2, bx + 15, by + 4, fill="#94a3b8", outline="")
+
+        # Device model tag near top of OLED screen
+        c.create_text(cx, sy0 + 40, text=self._device_identity, fill=pal["phone_screen_muted"],
+                      font=(self.mono, 8), width=120, justify="center")
+
+        # Center glowing tech status ring + bold status readout
+        ring_y = 194
+        ring_col = self._screen_color(self._screen_color_key)
+        c.create_oval(cx - 46, ring_y - 46, cx + 46, ring_y + 46,
+                      fill=pal["phone_halo_bg"], outline=pal["phone_screen_border"], width=1)
+        self._screen_ring = c.create_oval(
+            cx - 40, ring_y - 40, cx + 40, ring_y + 40,
+            fill="", outline=ring_col, width=2,
         )
-        c.create_line(178, 380, 222, 380, fill=pal["phone_speaker"], width=3)
+        self._screen_text = c.create_text(
+            cx, ring_y, text=self._screen_text_val,
+            fill=ring_col, font=(self.family, 12, "bold"), width=74, justify="center",
+        )
 
-        def button(x0b, y0b, x1b, y1b, key):
-            item = rounded_rect(c, x0b, y0b, x1b, y1b, 3,
+        # Authentic iPhone X Home Indicator pill at bottom of OLED screen
+        c.create_line(cx - 24, sy1 - 9, cx + 24, sy1 - 9, fill="#64748b", width=3.5, capstyle="round")
+
+        # Left-side signature Ring/Silent mute switch
+        rounded_rect(c, x0 - 7, 88, x0 - 3, 104, 2,
+                     fill=pal["phone_btn"], outline=pal["phone_btn_border"], width=1)
+
+        def hw_button(x0b, y0b, x1b, y1b, key):
+            glow = rounded_rect(c, x0b - 4, y0b - 4, x1b + 4, y1b + 4, 5,
+                                fill="", outline=pal["yellow"], width=2, state="hidden")
+            self._phone_glows[key] = glow
+            item = rounded_rect(c, x0b, y0b, x1b, y1b, 2,
                                 fill=pal["phone_btn"], outline=pal["phone_btn_border"], width=1)
             self._phone_buttons[key] = item
 
-        button(111, 128, 120, 174, "volup")
-        button(111, 186, 120, 232, "voldown")
-        button(280, 138, 289, 234, "side")
+        hw_button(x0 - 8, 120, x0 - 3, 160, "volup")
+        hw_button(x0 - 8, 172, x0 - 3, 212, "voldown")
+        hw_button(x1 + 3, 134, x1 + 8, 202, "side")
 
-        def label(x, y, text, key):
-            item = c.create_text(x, y, text=text, fill=pal["muted"], font=(self.family, 10),
-                                 anchor="e" if x < 200 else "w")
+        def callout(lx, ly, x_from, x_to, text, key):
+            line = c.create_line(x_from, ly, x_to, ly, fill=pal["phone_btn_border"], width=1.5)
+            self._phone_lines[key] = line
+            item = c.create_text(lx, ly, text=text, fill=pal["muted"], font=(self.family, 10),
+                                 anchor="e" if lx < cx else "w")
             self._phone_labels[key] = item
 
-        label(104, 151, self._t("vol_up"), "volup")
-        label(104, 209, self._t("vol_down"), "voldown")
-        label(296, 179, self._t("side_btn"), "side")
-        c.create_line(107, 151, 112, 151, fill=pal["phone_btn_border"])
-        c.create_line(107, 209, 112, 209, fill=pal["phone_btn_border"])
-        c.create_line(289, 179, 294, 179, fill=pal["phone_btn_border"])
+        callout(x0 - 20, 140, x0 - 17, x0 - 9, self._t("vol_up"), "volup")
+        callout(x0 - 20, 192, x0 - 17, x0 - 9, self._t("vol_down"), "voldown")
+        callout(x1 + 20, 168, x1 + 9, x1 + 17, self._t("side_btn"), "side")
         if self._highlight_keys:
             self.set_highlight(self._highlight_keys)
 
     def _show_product(self, product):
-        identity = product or "iPhone"
+        identity = product or "iPhone X"
         if self._device_identity != identity:
             self._device_identity = identity
             self._draw_phone()
@@ -1672,7 +1809,8 @@ class DFUGuideApp(tk.Tk):
             mode = "recovery" if self.state == "intro" and self._has_recovery else self.mode
         name, code, color = self._mode_info(mode)
         self.dot.delete("all")
-        self.dot.create_oval(2, 2, 14, 14, fill=color, outline="")
+        self.dot.create_oval(1, 1, 15, 15, fill="", outline=color, width=1.5)
+        self.dot.create_oval(4, 4, 12, 12, fill=color, outline="")
         self.status_lbl.config(text=f"{name}  {code}", fg=color)
 
     # ---------- 状态检测 ----------
@@ -1803,21 +1941,23 @@ class DFUGuideApp(tk.Tk):
         c = self.bar
         c.delete("all")
         width = max(c.winfo_width(), 1)
-        height = max(c.winfo_height(), 8)
-        c.create_rectangle(0, 2, width, height - 2, fill=self.colors["panel2"], outline="")
+        height = max(c.winfo_height(), 10)
+        y0, y1 = 2, height - 2
+        r = max(2, (y1 - y0) / 2)
+        rounded_rect(c, 0, y0, width, y1, r, fill=self.colors["panel2"], outline="")
         filled = int(width * self._bar_frac)
-        if filled > 2:
-            c.create_rectangle(0, 2, filled, height - 2,
-                               fill=self._resolve_color(self._bar_color_key), outline="")
+        if filled > 4:
+            rounded_rect(c, 0, y0, filled, y1, r,
+                         fill=self._resolve_color(self._bar_color_key), outline="")
 
     def _set_screen(self, text, color=None):
         self._screen_text_val = text
         self._screen_color_key = color or "muted"
+        col = self._screen_color(self._screen_color_key)
+        if self._screen_ring is not None:
+            self.phone.itemconfigure(self._screen_ring, outline=col)
         if self._screen_text is not None:
-            self.phone.itemconfigure(
-                self._screen_text, text=text,
-                fill=self._resolve_color(self._screen_color_key),
-            )
+            self.phone.itemconfigure(self._screen_text, text=text, fill=col)
 
     def set_highlight(self, keys):
         self._highlight_keys = tuple(keys)
@@ -1828,9 +1968,20 @@ class DFUGuideApp(tk.Tk):
             self.phone.itemconfigure(item,
                                      fill=pal["yellow"] if active else pal["phone_btn"],
                                      outline=pal["yellow"] if active else pal["phone_btn_border"],
-                                     width=3 if active else 1)
-            self.phone.itemconfigure(self._phone_labels[key],
-                                     fill=pal["yellow"] if active else pal["muted"])
+                                     width=2 if active else 1)
+            glow = self._phone_glows.get(key)
+            if glow is not None:
+                self.phone.itemconfigure(glow, outline=pal["yellow"],
+                                         state="normal" if active else "hidden")
+            line = self._phone_lines.get(key)
+            if line is not None:
+                self.phone.itemconfigure(line, fill=pal["yellow"] if active else pal["phone_btn_border"],
+                                         width=2.5 if active else 1.5)
+            self.phone.itemconfigure(
+                self._phone_labels[key],
+                fill=pal["yellow"] if active else pal["muted"],
+                font=(self.family, 10, "bold") if active else (self.family, 10),
+            )
 
     # ---------- 首页 ----------
 

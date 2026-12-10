@@ -34,6 +34,7 @@ Source: "..\dfu_guide.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\win_usb.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\win_recovery.py"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\README.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\VERSION"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant.png"; DestDir: "{app}"; Flags: ignoreversion
 Source: "dfuassistant-header.png"; DestDir: "{app}"; Flags: ignoreversion

@@ -14,6 +14,9 @@ fi
 mkdir -p "$DATA" "$BIN" "$APPS"
 install -m 0644 "$HERE/dfu_guide.py" "$DATA/dfu_guide.py"
 install -m 0755 "$HERE/dfu-guide" "$DATA/dfu-guide"
+if [ -f "$HERE/VERSION" ]; then
+    install -m 0644 "$HERE/VERSION" "$DATA/VERSION"
+fi
 if [ -f "$HERE/packaging/dfuassistant.png" ]; then
     ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor/256x256/apps"
     mkdir -p "$ICONS"

@@ -488,6 +488,9 @@ class GuideFlowTests(unittest.TestCase):
         self.assertIsNotNone(self.app._icon_image)
         self.assertIsNotNone(self.app._header_logo)
         self.assertEqual(self.app.winfo_class(), "Dfuassistant")
+        self.assertEqual(self.app.version_lbl["text"], f"v{guide.APP_VERSION}")
+        self.assertIsNotNone(self.app._screen_ring)
+        self.assertEqual(set(self.app._phone_glows), {"volup", "voldown", "side"})
         svg_path = Path(guide.__file__).resolve().parent / "packaging" / "dfuassistant.svg"
         self.assertNotIn("<image", svg_path.read_text(encoding="utf-8"))
 
