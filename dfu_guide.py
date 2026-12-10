@@ -1204,7 +1204,7 @@ def _read_app_version():
                 return ver
         except OSError:
             pass
-    return "1.2.4"
+    return "1.2.5"
 
 
 APP_VERSION = _read_app_version()
@@ -1290,7 +1290,7 @@ class DFUGuideApp(tk.Tk):
         self._guide_socket = None
         self._guide_mode = "unknown"
         self._verified_recovery = None
-        self._device_identity = "iPhone X"
+        self._device_identity = "iPhone"
         self._hold_started_at = None
         self._volume_started_at = None
         self._recovery_left_at = None
@@ -1877,7 +1877,7 @@ class DFUGuideApp(tk.Tk):
             self.set_highlight(self._highlight_keys)
 
     def _show_product(self, product):
-        identity = product or "iPhone X"
+        identity = product or "iPhone"
         if self._device_identity != identity:
             self._device_identity = identity
             self._draw_phone()
