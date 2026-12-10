@@ -450,20 +450,43 @@ class GuideFlowTests(unittest.TestCase):
         self.assertIsNotNone(self.app._icon_image)
         self.assertIsNotNone(self.app._header_logo)
 
-    def test_auto_recovery_wait_shows_20s_countdown(self):
+    def test_auto_recovery_wait_shows_20s_countdown_on_windows(self):
         self.assertEqual(guide.AUTO_RECOVERY_POLL_SECONDS, 20)
+        self.status.return_value = ("normal", False, ())
+        self.app._rescan()
+        with (patch.object(guide, "WINDOWS", True),
+              patch.object(guide.threading, "Thread")):
+            self.app.start_auto_recovery()
+            self.assertEqual(self.app.state, "busy")
+            self.assertEqual(self.app.count_lbl["text"], "…")
+            self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
+            self.assertEqual(self.app.count_lbl["text"], "20")
+            self.assertEqual(self.app.count_unit["text"], "秒")
+            self.app.advance_to(3.1)
+            self.assertEqual(self.app.count_lbl["text"], "17")
+            self.assertIn("20 秒", self.app.sub_lbl["text"])
+
+    def test_linux_guidance_keeps_v110_behavior(self):
+        self.assertEqual(guide.LINUX_AUTO_RECOVERY_POLL_SECONDS, 15)
+        self.assertEqual(guide._mode_from_pids({"1881"}), "none")
         self.status.return_value = ("normal", False, ())
         self.app._rescan()
         with patch.object(guide.threading, "Thread"):
             self.app.start_auto_recovery()
-        self.assertEqual(self.app.state, "busy")
-        self.assertEqual(self.app.count_lbl["text"], "…")
-        self.app._handle_auto_event(("auto_wait", self.app._auto_token, self.app.now + 20))
-        self.assertEqual(self.app.count_lbl["text"], "20")
-        self.assertEqual(self.app.count_unit["text"], "秒")
-        self.app.advance_to(3.1)
-        self.assertEqual(self.app.count_lbl["text"], "17")
-        self.assertIn("20 秒", self.app.sub_lbl["text"])
+            self.app._handle_auto_event(("auto_wait", self.app._auto_token))
+            self.app.advance_to(3.1)
+            self.assertEqual(self.app.count_lbl["text"], "…")
+            self.assertEqual(self.app.sub_lbl["text"], "")
+        # Linux failure screen keeps the v1.1.0 hint without Windows driver wording.
+        self.status.return_value = ("recovery", True, (TARGET,))
+        self.app._rescan()
+        self.read.return_value = guide.UsbReading("recovery", 3)
+        self.start()
+        self.read.return_value = guide.UsbReading("none")
+        self.app.advance_to(35)
+        info = self.app.info.get("1.0", "end")
+        self.assertIn("请检查数据线和 USB 端口。", info)
+        self.assertNotIn("Apple Mobile Device Support", info)
 
     def test_language_switcher_supports_only_zh_and_en(self):
         self.assertEqual(guide.LANGS, ("zh", "en"))

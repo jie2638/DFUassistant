@@ -33,7 +33,6 @@ USB_MODES = {
     PID_DFU: "dfu",
     **dict.fromkeys(RECOVERY_PIDS, "recovery"),
     **dict.fromkeys(NORMAL_PIDS, "normal"),
-    PID_KIS: "kis",
 }
 USB_ROOT = Path("/sys/bus/usb/devices")
 USB_PORT = re.compile(r"\d+-\d+(?:\.\d+)*")
@@ -48,6 +47,7 @@ RECOVERY_RESTART_CUTOFF_MS = 4250
 RECOVERY_COMMAND_TIMEOUT = 0.65
 RESULT_TIMEOUT_SECONDS = 15
 AUTO_RECOVERY_POLL_SECONDS = 20
+LINUX_AUTO_RECOVERY_POLL_SECONDS = 15
 AUTO_RECOVERY_TIMEOUT_SECONDS = 10
 
 THEMES = {
@@ -231,6 +231,7 @@ STRINGS = {
         "fail_kis_p": "设备可能已通过 KIS 通道进入 DFU，但未能由 Apple 驱动确认。请确认已安装最新版 Apple Mobile Device Support 或 Apple Devices 后重试。",
         "fail_other_h": "未确认 DFU",
         "fail_other_p": "请检查数据线和 USB 端口；若设备保持黑屏，请确认已安装 Apple Mobile Device Support 并重试。",
+        "fail_other_p_linux": "请检查数据线和 USB 端口。",
         "fail_screen": "未进入",
         "fail_phase": "没检测到 DFU",
         "fail_sub": "当前：{name}  {code}",
@@ -338,6 +339,7 @@ STRINGS = {
         "fail_kis_p": "The device may have entered DFU over KIS, but Apple's driver has not confirmed it. Check Apple Mobile Device Support / Apple Devices and retry.",
         "fail_other_h": "DFU Not Confirmed",
         "fail_other_p": "Check your USB cable and port. If the screen stays black, verify Apple Mobile Device Support is installed and retry.",
+        "fail_other_p_linux": "Check your USB cable and port.",
         "fail_screen": "Not in DFU",
         "fail_phase": "DFU Not Detected",
         "fail_sub": "Current: {name}  {code}",
@@ -619,6 +621,8 @@ def _windows_is_dfu_device(device):
 def _windows_device_mode(device):
     if _windows_is_dfu_device(device):
         return "dfu"
+    if device.pid == PID_KIS:
+        return "kis"
     return USB_MODES.get(device.pid, "other")
 
 
@@ -823,7 +827,10 @@ def _read_global_status():
         pids = {d.pid for d in devices}
         if any(_windows_is_dfu_device(d) for d in devices) or _win_restore_dfu_devices():
             pids.add(PID_DFU)
-        return _mode_from_pids(pids), bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
+        mode = _mode_from_pids(pids)
+        if mode == "none" and PID_KIS in pids:
+            mode = "kis"
+        return mode, bool(RECOVERY_PIDS.intersection(pids)), tuple(_windows_recovery_targets(devices))
     pids = _detected_pids()
     has_recovery = bool(RECOVERY_PIDS.intersection(pids))
     return _mode_from_pids(pids), has_recovery, tuple(_recovery_targets()) if has_recovery else ()
@@ -1127,10 +1134,11 @@ class DFUGuideApp(tk.Tk):
             self._set_screen(self._t("auto_screen"), "accent")
             if self._auto_wait_deadline is not None:
                 self._set_phase(self._t("auto_waiting"), "accent")
-                remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
-                secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
-                self._set_count(str(secs), "accent", self._t("unit_sec"))
-                self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
+                if WINDOWS:
+                    remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
+                    secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
+                    self._set_count(str(secs), "accent", self._t("unit_sec"))
+                    self._set_sub(self._t("auto_wait_sub", secs=secs, total=AUTO_RECOVERY_POLL_SECONDS))
                 self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             else:
                 self._set_phase(self._t("auto_sending"), "accent")
@@ -1665,8 +1673,12 @@ class DFUGuideApp(tk.Tk):
         if status != "sent":
             self._events.put(("auto_result", token, status))
             return
-        deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
-        self._events.put(("auto_wait", token, deadline))
+        if WINDOWS:
+            deadline = time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
+            self._events.put(("auto_wait", token, deadline))
+        else:
+            self._events.put(("auto_wait", token))
+            deadline = time.monotonic() + LINUX_AUTO_RECOVERY_POLL_SECONDS
         while token == self._auto_token and not self._closing and time.monotonic() < deadline:
             target = _find_recovery_target(ecid, previous)
             if target:
@@ -1678,7 +1690,7 @@ class DFUGuideApp(tk.Tk):
     def _auto_anim(self, token):
         if token != self._auto_token or not self._auto_busy:
             return
-        if self._auto_wait_deadline is not None:
+        if WINDOWS and self._auto_wait_deadline is not None:
             remaining = max(0.0, self._auto_wait_deadline - time.monotonic())
             secs = max(1, math.ceil(remaining)) if remaining > 0 else 0
             self._set_count(str(secs), "accent", self._t("unit_sec"))
@@ -1694,11 +1706,14 @@ class DFUGuideApp(tk.Tk):
         if token != self._auto_token or not self._auto_busy:
             return
         if kind == "auto_wait":
-            self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
             self._set_phase(self._t("auto_waiting"), "accent")
-            self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), "accent", self._t("unit_sec"))
-            self._set_bar(0.0, "accent")
-            self._set_sub(self._t("auto_wait_sub", secs=AUTO_RECOVERY_POLL_SECONDS, total=AUTO_RECOVERY_POLL_SECONDS))
+            if WINDOWS:
+                self._auto_wait_deadline = event[2] if len(event) > 2 else time.monotonic() + AUTO_RECOVERY_POLL_SECONDS
+                self._set_count(str(AUTO_RECOVERY_POLL_SECONDS), "accent", self._t("unit_sec"))
+                self._set_bar(0.0, "accent")
+                self._set_sub(self._t("auto_wait_sub", secs=AUTO_RECOVERY_POLL_SECONDS, total=AUTO_RECOVERY_POLL_SECONDS))
+            else:
+                self._auto_wait_deadline = time.monotonic() + LINUX_AUTO_RECOVERY_POLL_SECONDS
             self._set_buttons(None, (self._t("btn_cancel"), self.show_intro))
             return
         if kind == "auto_ok":
@@ -1777,17 +1792,18 @@ class DFUGuideApp(tk.Tk):
                 self.mode, self._has_recovery, self._recovery_ports = _read_global_status()
                 self.show_intro(note=self._t("start_changed"), note_level="warn")
                 return
-            self._guide_ecid = ecid
-            self._guide_preexisting_dfu = (
-                {(d.get("ecid"), d.get("location")) for d in _win_restore_dfu_devices()}
-                if WINDOWS else set()
-            )
             if WINDOWS:
+                self._guide_ecid = ecid
+                self._guide_preexisting_dfu = {
+                    (d.get("ecid"), d.get("location")) for d in _win_restore_dfu_devices()
+                }
                 try:
                     self._guide_preexisting_usb_dfu = {d.instance for d in _windows_devices() if _windows_is_dfu_device(d)}
                 except OSError:
                     self._guide_preexisting_usb_dfu = set()
             else:
+                self._guide_ecid = None
+                self._guide_preexisting_dfu = set()
                 self._guide_preexisting_usb_dfu = set()
             self._show_product(product)
             self._two_phase(0)
@@ -1943,9 +1959,10 @@ class DFUGuideApp(tk.Tk):
                     removed |= event == "remove"
                     dfu_event |= event == "dfu"
         reading = _probe_usb_port(target.port)
-        if dfu_event or reading.mode == "dfu" or _windows_target_dfu(
-                self._guide_ecid, self._guide_preexisting_dfu, reading,
-                self._guide_preexisting_usb_dfu):
+        if dfu_event or reading.mode == "dfu" or (
+                WINDOWS and _windows_target_dfu(
+                    self._guide_ecid, self._guide_preexisting_dfu, reading,
+                    self._guide_preexisting_usb_dfu)):
             self._success()
             return
         if reading.mode != self._guide_mode:
@@ -2113,11 +2130,16 @@ class DFUGuideApp(tk.Tk):
             ("", "p"),
         ]
         blocks += self._timing_notes()
-        tip = {
+        tips = {
             "recovery": (self._t("fail_recovery_h"), self._t("fail_recovery_p")),
             "normal": (self._t("fail_normal_h"), self._t("fail_normal_p")),
-            "kis": (self._t("fail_kis_h"), self._t("fail_kis_p")),
-        }.get(self._guide_mode, (self._t("fail_other_h"), self._t("fail_other_p")))
+        }
+        if WINDOWS:
+            tips["kis"] = (self._t("fail_kis_h"), self._t("fail_kis_p"))
+            default_tip = (self._t("fail_other_h"), self._t("fail_other_p"))
+        else:
+            default_tip = (self._t("fail_other_h"), self._t("fail_other_p_linux"))
+        tip = tips.get(self._guide_mode, default_tip)
         blocks += [(tip[0], "warn"), (tip[1], "p")]
         self._set_info(blocks)
         self.set_highlight(())

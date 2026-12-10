@@ -21,10 +21,10 @@ USB 状态检测、按键图示、倒计时。只引导进入 DFU，不刷机或
 
 恢复模式机型识别使用 [libirecovery 设备表](https://github.com/libimobiledevice/libirecovery/blob/1.3.1/src/libirecovery.c)。
 
-## Windows DFU 检测说明
+## 说明
 
-- 除标准 DFU USB 设备（`05AC:1227`）外，Windows 版本同时识别 `Apple KIS（05AC:1881）` 与子设备 `Apple RSM（KIS\VID_05AC&PID_0001）` 的父子设备链，并结合 `MobileDevice.dll` 通知确认 DFU，重开软件也能直接识别已处于 DFU 模式的设备。
-- 恢复模式切换等待上限为 20 秒并实时显示倒计时；界面支持简体中文 / English 切换以及浅色 / 深色 / 跟随系统主题切换（Windows 与 Linux 统一）。
+- **Linux**：沿用已在实机验证的 `v1.1.0` USB 检测与 DFU 引导逻辑，同时支持新 Logo、简体中文 / English 切换以及浅色 / 深色 / 跟随系统主题切换。
+- **Windows**：除标准 DFU USB 设备（`05AC:1227`）外，同时识别 `Apple KIS（05AC:1881）` 与子设备 `Apple RSM（KIS\VID_05AC&PID_0001）` 的父子设备链，并结合 `MobileDevice.dll` 通知确认 DFU；恢复模式切换等待上限为 20 秒并实时显示倒计时。
 
 ## 构建与测试
 
